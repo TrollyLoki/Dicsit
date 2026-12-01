@@ -46,6 +46,7 @@ import static net.trollyloki.dicsit.interactions.RenameInteractions.onRenameModa
 import static net.trollyloki.dicsit.interactions.SaveInteractions.*;
 import static net.trollyloki.dicsit.interactions.ServerOptionsInteractions.*;
 import static net.trollyloki.dicsit.interactions.SettingsInteractions.*;
+import static net.trollyloki.dicsit.interactions.UploadBlueprintsInteractions.*;
 import static net.trollyloki.dicsit.interactions.UploadInteractions.*;
 
 @NullMarked
@@ -84,6 +85,7 @@ public class InteractionListener extends ListenerAdapter {
                 case RESTART_COMMAND_NAME -> onReloadCommand(event, true);
                 case SAVE_COMMAND_NAME -> onSaveCommand(event);
                 case UPLOAD_COMMAND_NAME -> onUploadCommand(event);
+                case UPLOAD_BLUEPRINTS_COMMAND_NAME -> onUploadBlueprintsCommand(event);
                 case BACKUP_COMMAND_NAME -> onBackupCommand(event);
                 case DEFERRED_ACTIONS_COMMAND_NAME -> onDeferredActionsCommand(event);
                 case DEPLOY_COMMAND_NAME -> onDeployCommand(event);
@@ -100,6 +102,7 @@ public class InteractionListener extends ListenerAdapter {
         try {
             switch (event.getName()) {
                 case UPLOAD_CONTEXT_COMMAND_NAME -> onUploadFromMessage(event);
+                case UPLOAD_BLUEPRINTS_CONTEXT_COMMAND_NAME -> onUploadBlueprintsFromMessage(event);
                 case DEPLOY_SAVE_CONTEXT_COMMAND_NAME -> onDeploySaveFromMessage(event);
                 case ANALYZE_SAVE_CONTEXT_COMMAND_NAME -> onAnalyzeSaveFromMessage(event);
                 default -> LOGGER.warn("Unknown message context command {}", event.getName());
@@ -145,6 +148,7 @@ public class InteractionListener extends ListenerAdapter {
                 case UPDATE_FINGERPRINT_BUTTON_ID -> onUpdateFingerprintButton(event, id[1]);
                 case CANCEL_FINGERPRINT_UPDATE_BUTTON_ID -> onCancelFingerprintUpdateButton(event, id[1]);
                 case CONFIRM_FINGERPRINT_BUTTON_ID -> onConfirmFingerprintButton(event, id[1], id[2]);
+                case CONFIGURE_SFTP_BUTTON_ID -> onConfigureSftpButton(event, id[1]);
                 case LIST_REMOVE_BUTTON_ID -> onListRemoveButton(event, id[1]);
                 case UNSET_SERVER_CHANNEL_BUTTON_ID -> onUnsetServerChannelButton(event, id[1]);
                 case ALLOW_RELOADING_BUTTON_ID -> onAllowReloadingButton(event, id[1], Boolean.parseBoolean(id[2]));
@@ -163,6 +167,7 @@ public class InteractionListener extends ListenerAdapter {
                 case UPLOAD_CANCEL_BUTTON_ID -> onUploadCancelButton(event, id[1], id[2]);
                 case UPLOAD_CONFIRM_BUTTON_ID -> onUploadConfirmButton(event, id[1], id[2], false);
                 case UPLOAD_AND_DEFER_LOAD_BUTTON_ID -> onUploadConfirmButton(event, id[1], id[2], true);
+                case UPLOAD_BLUEPRINTS_BUTTON_ID -> onUploadBlueprintsButton(event, id[1]);
                 case NEW_SESSION_BUTTON_ID -> onNewSessionButton(event, id[1]);
                 case NEW_SESSION_CANCEL_BUTTON_ID -> onNewSessionCancelButton(event, id[1], id[2]);
                 case NEW_SESSION_CONFIRM_BUTTON_ID -> onNewSessionConfirmButton(event, id[1], id[2]);
@@ -219,10 +224,12 @@ public class InteractionListener extends ListenerAdapter {
             switch (id[0]) {
                 case CLAIM_MODAL_ID -> onClaimModal(event, id[1], Boolean.parseBoolean(id[2]));
                 case AUTHENTICATE_MODAL_ID -> onAuthenticateModal(event, id[1], Boolean.parseBoolean(id[2]));
+                case CONFIGURE_SFTP_MODAL_ID -> onConfigureSftpModal(event, id[1]);
                 case RELOAD_MODAL_ID -> onReloadModal(event, false);
                 case RESTART_MODAL_ID -> onReloadModal(event, true);
                 case SAVE_MODAL_ID -> onSaveModal(event, id.length > 1 ? id[1] : null);
                 case UPLOAD_MODAL_ID -> onUploadModal(event, id.length > 1 ? id[1] : null);
+                case UPLOAD_BLUEPRINTS_MODAL_ID -> onUploadBlueprintsModal(event, id.length > 1 ? id[1] : null);
                 case BACKUP_MODAL_ID -> onBackupModal(event);
                 case NEW_SESSION_MODAL_ID -> onNewSessionModal(event, id[1]);
                 case RENAME_MODAL_ID -> onRenameModal(event, id[1]);

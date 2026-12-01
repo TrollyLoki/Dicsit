@@ -14,6 +14,7 @@ import net.dv8tion.jda.api.utils.MarkdownUtil;
 import net.dv8tion.jda.api.utils.Timestamp;
 import net.trollyloki.dicsit.data.GuildData;
 import net.trollyloki.dicsit.data.ServerData;
+import net.trollyloki.dicsit.data.SftpInfo;
 import net.trollyloki.dicsit.monitoring.ServerInfoCache;
 import net.trollyloki.dicsit.monitoring.ServerMonitor;
 import net.trollyloki.jicsit.save.SaveFileReader;
@@ -374,6 +375,19 @@ public class GuildManager {
         save();
 
         updateAuthenticated(serverId, false);
+
+        return true;
+    }
+
+    public boolean setServerSftpInfo(UUID serverId, SftpInfo newSftpInfo) {
+        ServerData server = data.getServers().get(serverId);
+        if (server == null) {
+            LOGGER.warn("Could not set SFTP info for unknown server {}", serverId);
+            return false;
+        }
+
+        server.setSftpInfo(newSftpInfo);
+        save();
 
         return true;
     }

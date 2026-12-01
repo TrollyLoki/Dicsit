@@ -1,5 +1,6 @@
 package net.trollyloki.dicsit;
 
+import net.trollyloki.dicsit.data.SftpInfo;
 import net.trollyloki.jicsit.server.https.HttpsApi;
 import net.trollyloki.jicsit.server.query.QueryApi;
 import org.jspecify.annotations.NullMarked;
@@ -14,6 +15,8 @@ public interface Server {
     String getHost();
 
     int getPort();
+
+    @Nullable SftpInfo getSftpInfo();
 
     String getFingerprint();
 

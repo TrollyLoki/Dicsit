@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "net.trollyloki"
-version = "1.5.1.1"
+version = "1.6.0-dev"
 
 java {
     toolchain {
@@ -26,6 +26,7 @@ dependencies {
         exclude(module = "tink")
     }
     implementation(libs.jicsit.server)
+    implementation(libs.apache.sshd.sftp)
     implementation(libs.jackson.databind)
 }
 

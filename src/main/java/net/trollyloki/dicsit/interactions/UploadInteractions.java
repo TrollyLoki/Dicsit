@@ -166,7 +166,7 @@ public final class UploadInteractions {
         switch (save.getType()) {
             case FILE_UPLOAD -> {
                 Message.Attachment attachment = save.getAsAttachmentList().getFirst();
-                if (!isSaveFile(attachment)) {
+                if (InteractionUtils.isNotSaveFile(attachment)) {
                     event.reply(attachment.getUrl() + " is not a save file").setEphemeral(true).queue();
                     return;
                 }

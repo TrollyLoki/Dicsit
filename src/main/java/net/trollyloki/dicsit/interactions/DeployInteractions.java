@@ -80,7 +80,7 @@ public final class DeployInteractions {
                     return;
                 }
 
-                if (!isSaveFile(attachment)) {
+                if (InteractionUtils.isNotSaveFile(attachment)) {
                     event.reply(attachment.getUrl() + " is not a save file").setEphemeral(true).queue();
                     return;
                 }

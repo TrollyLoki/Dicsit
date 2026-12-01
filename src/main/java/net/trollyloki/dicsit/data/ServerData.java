@@ -20,6 +20,8 @@ public class ServerData implements Server {
     private final String host;
     private final int port;
 
+    private @Nullable SftpInfo sftpInfo;
+
     private final TrustManager trustManager;
     private String fingerprint;
 
@@ -65,6 +67,15 @@ public class ServerData implements Server {
     @Override
     public int getPort() {
         return port;
+    }
+
+    @Override
+    public @Nullable SftpInfo getSftpInfo() {
+        return sftpInfo;
+    }
+
+    public void setSftpInfo(@Nullable SftpInfo sftpInfo) {
+        this.sftpInfo = sftpInfo;
     }
 
     @Override

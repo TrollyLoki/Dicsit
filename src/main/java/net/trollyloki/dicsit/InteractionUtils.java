@@ -25,6 +25,7 @@ import net.trollyloki.jicsit.save.Session;
 import net.trollyloki.jicsit.server.https.CommandResult;
 import net.trollyloki.jicsit.server.https.HttpsApi;
 import net.trollyloki.jicsit.server.https.PrivilegeLevel;
+import net.trollyloki.jicsit.server.https.ServerGameState;
 import net.trollyloki.jicsit.server.https.exception.ApiException;
 import net.trollyloki.jicsit.server.https.exception.InvalidTokenException;
 import org.jspecify.annotations.NullMarked;
@@ -60,7 +61,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -90,7 +90,15 @@ public final class InteractionUtils {
     private static final int[] DELAY_OPTIONS_SECONDS = {-1, 5, 10, 20, 30, 60, 2 * 60, 3 * 60, 4 * 60, 5 * 60, 10 * 60, 20 * 60, 30 * 60, 60 * 60};
 
     private static final String EXPECTED_SAVE_FILE_EXTENSION = SaveFileReader.EXTENSION.substring(1);
-    private static final Predicate<Message.Attachment> NOT_SAVE_FILE = attachment -> !EXPECTED_SAVE_FILE_EXTENSION.equalsIgnoreCase(attachment.getFileExtension());
+
+    public static boolean isNotSaveFile(Message.Attachment attachment) {
+        return !EXPECTED_SAVE_FILE_EXTENSION.equalsIgnoreCase(attachment.getFileExtension());
+    }
+
+    public static boolean isNotBlueprintFile(Message.Attachment attachment) {
+        String fileExtension = attachment.getFileExtension();
+        return !"sbp".equalsIgnoreCase(fileExtension) && !"sbpcfg".equalsIgnoreCase(fileExtension);
+    }
 
     public static List<Message.Attachment> findMessageAttachments(MessageContextInteractionEvent event) {
         List<Message.Attachment> attachments = new ArrayList<>(event.getTarget().getAttachments());
@@ -102,12 +110,14 @@ public final class InteractionUtils {
 
     public static List<Message.Attachment> findSaveFileAttachments(MessageContextInteractionEvent event) {
         List<Message.Attachment> attachments = findMessageAttachments(event);
-        attachments.removeIf(NOT_SAVE_FILE);
+        attachments.removeIf(InteractionUtils::isNotSaveFile);
         return attachments;
     }
 
-    public static boolean isSaveFile(Message.Attachment attachment) {
-        return !NOT_SAVE_FILE.test(attachment);
+    public static List<Message.Attachment> findBlueprintAttachments(MessageContextInteractionEvent event) {
+        List<Message.Attachment> attachments = findMessageAttachments(event);
+        attachments.removeIf(InteractionUtils::isNotBlueprintFile);
+        return attachments;
     }
 
     public static GuildManager getGuildManager(Interaction interaction) {
@@ -532,6 +542,17 @@ public final class InteractionUtils {
         private GameNotRunningException(String message) {
             super(message);
         }
+    }
+
+    public static CompletableFuture<String> getActiveSessionNameAsyncWithMDC(Server server) {
+        return requestAsyncWithMDC(server, "get currently active session on", httpsApi -> {
+            ServerGameState serverState = httpsApi.queryServerState();
+            if (!serverState.isGameRunning()) {
+                // Game is not running, active session name is meaningless
+                throw new GameNotRunningException("Cannot get active session name because game is not running");
+            }
+            return serverState.activeSessionName();
+        });
     }
 
     private static void saveIfRunning(HttpsApi httpsApi, String saveName) {

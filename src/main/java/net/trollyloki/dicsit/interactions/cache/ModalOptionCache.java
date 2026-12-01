@@ -15,8 +15,12 @@ public class ModalOptionCache<T> {
         valuesForUser.put(user.getIdLong(), attachments);
     }
 
+    public @Nullable List<T> popAll(User user) {
+        return valuesForUser.pop(user.getIdLong());
+    }
+
     public @Nullable T pop(User user, int index) {
-        List<T> values = valuesForUser.pop(user.getIdLong());
+        List<T> values = popAll(user);
         if (values == null) return null;
 
         return values.get(index);

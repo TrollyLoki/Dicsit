@@ -36,6 +36,8 @@ import static net.trollyloki.dicsit.interactions.ReloadInteractions.RELOAD_COMMA
 import static net.trollyloki.dicsit.interactions.ReloadInteractions.RESTART_COMMAND_NAME;
 import static net.trollyloki.dicsit.interactions.SaveInteractions.SAVE_COMMAND_NAME;
 import static net.trollyloki.dicsit.interactions.SettingsInteractions.SETTINGS_COMMAND_NAME;
+import static net.trollyloki.dicsit.interactions.UploadBlueprintsInteractions.UPLOAD_BLUEPRINTS_COMMAND_NAME;
+import static net.trollyloki.dicsit.interactions.UploadBlueprintsInteractions.UPLOAD_BLUEPRINTS_CONTEXT_COMMAND_NAME;
 import static net.trollyloki.dicsit.interactions.UploadInteractions.UPLOAD_COMMAND_NAME;
 import static net.trollyloki.dicsit.interactions.UploadInteractions.UPLOAD_CONTEXT_COMMAND_NAME;
 
@@ -134,6 +136,8 @@ public class Dicsit {
                 Commands.slash(SAVE_COMMAND_NAME, "Create and download a save from a server").setContexts(InteractionContextType.GUILD),
                 Commands.slash(UPLOAD_COMMAND_NAME, "Upload a save file to one or more servers").setContexts(InteractionContextType.GUILD),
                 Commands.message(UPLOAD_CONTEXT_COMMAND_NAME).setContexts(InteractionContextType.GUILD),
+                Commands.slash(UPLOAD_BLUEPRINTS_COMMAND_NAME, "Upload blueprints to a server").setContexts(InteractionContextType.GUILD),
+                Commands.message(UPLOAD_BLUEPRINTS_CONTEXT_COMMAND_NAME).setContexts(InteractionContextType.GUILD),
                 Commands.slash(BACKUP_COMMAND_NAME, "Create a backup of saves from one or more servers").setContexts(InteractionContextType.GUILD),
                 Commands.slash(DEFERRED_ACTIONS_COMMAND_NAME, "Manage deferred actions").setContexts(InteractionContextType.GUILD),
                 Commands.slash(DEPLOY_COMMAND_NAME, "Deploy a save to or restart of all event servers").setContexts(InteractionContextType.GUILD).addSubcommands(

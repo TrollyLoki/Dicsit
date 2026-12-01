@@ -26,6 +26,7 @@ import net.trollyloki.dicsit.Dicsit;
 import net.trollyloki.dicsit.GuildManager;
 import net.trollyloki.dicsit.InteractionUtils;
 import net.trollyloki.dicsit.Server;
+import net.trollyloki.dicsit.data.SftpInfo;
 import net.trollyloki.jicsit.server.https.CertificateUtils;
 import net.trollyloki.jicsit.server.https.PrivilegeLevel;
 import org.jspecify.annotations.NullMarked;
@@ -58,6 +59,9 @@ public final class ListInteractions {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ListInteractions.class);
 
+    private static final int DEFAULT_SFTP_PORT = 22;
+    private static final String DEFAULT_BLUEPRINTS_PATH = "/.config/Epic/FactoryGame/Saved/SaveGames/blueprints";
+
     public static final String
             LIST_COMMAND_NAME = "list",
             LIST_SELECT_ID = "list-select",
@@ -68,6 +72,8 @@ public final class ListInteractions {
             UPDATE_FINGERPRINT_BUTTON_ID = "update-fingerprint",
             CANCEL_FINGERPRINT_UPDATE_BUTTON_ID = "cancel-fingerprint",
             CONFIRM_FINGERPRINT_BUTTON_ID = "fingerprint",
+            CONFIGURE_SFTP_BUTTON_ID = "configure-sftp",
+            CONFIGURE_SFTP_MODAL_ID = "configure-sftp",
             LIST_REMOVE_BUTTON_ID = "list-remove",
             OFFLINE_ALERT_DELAY_SELECT_ID = "server-offline-alert-delay",
             DISABLE_SAVING_BUTTON_ID = "disable-saving",
@@ -83,6 +89,7 @@ public final class ListInteractions {
             buttons.add(Button.secondary(buildId(LIST_DEAUTHENTICATE_BUTTON_ID, serverIdString), "Deauthenticate"));
         }
         buttons.add(Button.secondary(buildId(UPDATE_FINGERPRINT_BUTTON_ID, serverIdString), "Update Fingerprint"));
+        buttons.add(Button.secondary(buildId(CONFIGURE_SFTP_BUTTON_ID, serverIdString), "Configure SFTP"));
         buttons.add(Button.danger(buildId(LIST_REMOVE_BUTTON_ID, serverIdString), "Remove"));
 
         GuildManager guildManager = getGuildManager(interaction);
@@ -380,6 +387,86 @@ public final class ListInteractions {
 
         event.getHook().sendMessage("Fingerprint updated").setEphemeral(true).queue();
         logActionWithServer(event, "updated the fingerprint of", server.getName());
+    }
+
+    public static void onConfigureSftpButton(ButtonInteractionEvent event, String serverIdString) {
+        Server server = getServerIfAdmin(event, serverIdString);
+        if (server == null)
+            return;
+
+        SftpInfo currentSftpInfo = server.getSftpInfo();
+        int currentPort = currentSftpInfo != null ? currentSftpInfo.port() : DEFAULT_SFTP_PORT;
+        String currentBlueprintsPath = currentSftpInfo != null ? currentSftpInfo.blueprintsPath() : DEFAULT_BLUEPRINTS_PATH;
+
+        event.replyModal(Modal.create(buildId(CONFIGURE_SFTP_MODAL_ID, serverIdString), "Configure SFTP").addComponents(
+                TextDisplay.of("Provide SFTP information for " + inlineServerDisplayName(server.getName())),
+                Label.of("SFTP Port", "The port that the SFTP server is running on",
+                        TextInput.create("port", TextInputStyle.SHORT)
+                                .setMaxLength(5)
+                                .setPlaceholder(Integer.toString(DEFAULT_SFTP_PORT))
+                                .setValue(Integer.toString(currentPort))
+                                .build()
+                ),
+                Label.of("Username", "The username to use to log in", TextInput.of("username", TextInputStyle.SHORT)),
+                Label.of("Password", "The password to use to log in", TextInput.of("password", TextInputStyle.SHORT)),
+                Label.of("Blueprints Path", "The path to the \"blueprints\" folder",
+                        TextInput.create("blueprints", TextInputStyle.SHORT)
+                                .setPlaceholder(DEFAULT_BLUEPRINTS_PATH)
+                                .setValue(currentBlueprintsPath)
+                                .build()
+                )
+        ).build()).queue();
+    }
+
+    public static void onConfigureSftpModal(ModalInteractionEvent event, String serverIdString) {
+        Server server = getServerIfAdmin(event, serverIdString);
+        if (server == null)
+            return;
+
+        ModalMapping portString = event.getValue("port");
+        if (portString == null) {
+            event.reply("Please provide a port").setEphemeral(true).queue();
+            return;
+        }
+
+        ModalMapping username = event.getValue("username");
+        if (username == null) {
+            event.reply("Please provide a username").setEphemeral(true).queue();
+            return;
+        }
+
+        ModalMapping password = event.getValue("password");
+        if (password == null) {
+            event.reply("Please provide a password").setEphemeral(true).queue();
+            return;
+        }
+
+        ModalMapping blueprintsPath = event.getValue("blueprints");
+        if (blueprintsPath == null) {
+            event.reply("Please provide a blueprints path").setEphemeral(true).queue();
+            return;
+        }
+
+        try {
+            int port = Integer.parseInt(portString.getAsString());
+            SftpInfo sftpInfo = new SftpInfo(port, username.getAsString(), password.getAsString(), blueprintsPath.getAsString());
+
+            if (!getGuildManager(event).setServerSftpInfo(UUID.fromString(serverIdString), sftpInfo)) {
+                event.reply("Failed to save SFTP configuration").setEphemeral(true).queue();
+                return;
+            }
+
+            event.editComponents(detailsComponents(event, serverIdString, server)).useComponentsV2().queue();
+
+            event.getHook().sendMessage("SFTP configured").setEphemeral(true).queue();
+            logActionWithServer(event, "configured SFTP for", server.getName());
+
+            return;
+        } catch (NumberFormatException e) {
+            // flow out
+        }
+        event.deferEdit().queue();
+        event.getHook().sendMessage("Invalid port").setEphemeral(true).queue();
     }
 
     public static void onOfflineAlertDelaySelect(StringSelectInteractionEvent event, String serverIdString) {

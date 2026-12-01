@@ -52,6 +52,7 @@ import static net.trollyloki.dicsit.interactions.ReloadInteractions.RESTART_BUTT
 import static net.trollyloki.dicsit.interactions.RenameInteractions.RENAME_BUTTON_ID;
 import static net.trollyloki.dicsit.interactions.SaveInteractions.SAVE_BUTTON_ID;
 import static net.trollyloki.dicsit.interactions.ServerOptionsInteractions.SERVER_OPTIONS_BUTTON_ID;
+import static net.trollyloki.dicsit.interactions.UploadBlueprintsInteractions.UPLOAD_BLUEPRINTS_BUTTON_ID;
 import static net.trollyloki.dicsit.interactions.UploadInteractions.UPLOAD_BUTTON_ID;
 
 @NullMarked
@@ -227,6 +228,7 @@ public class ServerInfoCache {
                 gameRow.add(Button.secondary(buildId(NEW_SESSION_BUTTON_ID, serverId), "New Session").withEmoji(Emoji.fromUnicode("🚀")));
                 if (playing) {
                     gameRow.add(Button.secondary(buildId(CREATIVE_MODE_BUTTON_ID, serverId), "Creative Mode").withEmoji(Emoji.fromUnicode("✏️")));
+                    gameRow.add(Button.secondary(buildId(UPLOAD_BLUEPRINTS_BUTTON_ID, serverId), "Upload Blueprints").withEmoji(Emoji.fromUnicode("📘")));
                 }
 
                 optionsRow.add(Button.secondary(buildId(RENAME_BUTTON_ID, serverId), "Rename Server").withEmoji(Emoji.fromUnicode("🪧")));
