@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "net.trollyloki"
-version = "1.6.0-dev"
+version = "1.6.0"
 
 java {
     toolchain {
