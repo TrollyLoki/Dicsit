@@ -10,6 +10,7 @@ relying only on the vanilla HTTPS and Lightweight Query APIs.
 ### Highlights
 - Monitor live server status information from a single Discord channel
 - Receive automated alerts via Discord pings when a server goes down
+- Upload blueprints to servers via SFTP
 - Reload servers to update blueprints without requiring a full restart
 - Upload save files to multiple servers simultaneously
 - Automatically defer actions until all players have disconnected
@@ -46,6 +47,8 @@ The `/add` command can be used to add a server given a host name or IP address a
 
 ### Per-Server Settings
 The `/list` command can be used to view server details, remove servers, or change per-server settings.
+
+- SFTP access to the server can be configured (only password authentication is supported currently)
 - The delay before offline alerts are sent can be set for this specific server
 - Creating saves on the server can be disabled, making the save **and** reload actions unavailable
 - A server channel can be chosen in which the reload, save, and upload commands automatically select the associated server
@@ -66,6 +69,7 @@ The dashboard channel displays live status information about all added servers a
 - The "Upload Save" button can be used to upload a save file to the server and (optionally) load it
 - The "New Session" button can be used to create a new game on the server
 - The "Creative Mode" button can be used to **enable** specific Creative Mode settings on the server's currently loaded session (due to API limitations, the app cannot disable **any** Creative Mode settings)
+- The "Upload Blueprints" button can be used to upload blueprints to the server
 - The "Rename Server" button can be used to rename the server
 - The "Server Options" button can be used to change the server's settings
 - The "Restart Server" button creates a save on the server (unless saving is disabled) and then restarts the server
@@ -82,6 +86,9 @@ Slash commands allow certain dashboard actions to be performed in other channels
 - The `/upload` command can be used to upload a save file to one or more servers simultaneously
   - Alternatively, the message context command feature (right-click on a message → Apps → Dicsit → Upload save file) can be used to upload a save file directly from a message attachment
 - The `/backup` command creates a save on each added server and automatically combines them into a zip file
+- The `/uploadblueprints` command can be used to upload blueprints to a server
+  - Alternatively, the message context command feature (right-click on a message → Apps → Dicsit → Upload blueprints)
+    can be used to upload blueprints directly from message attachments
 
 ### Deferred Actions
 Certain actions (notably reloading, restarting, or loading a new save) cause players to be kicked from the server.
