@@ -1,11 +1,7 @@
 package net.trollyloki.dicsit;
 
 import net.dv8tion.jda.api.JDA;
-import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.Role;
-import net.dv8tion.jda.api.entities.User;
+import net.dv8tion.jda.api.entities.*;
 import net.dv8tion.jda.api.entities.channel.Channel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
@@ -152,12 +148,20 @@ public class GuildManager {
         return hasRole(member, getSaveManagerRole());
     }
 
+    public boolean hasBlueprintUploaderRole(Member member) {
+        return hasRole(member, getBlueprintUploaderRole());
+    }
+
     public @Nullable Role getAdminRole() {
         return getRole(data.getAdminRoleId());
     }
 
     public @Nullable Role getSaveManagerRole() {
         return getRole(data.getSaveManagerRoleId());
+    }
+
+    public @Nullable Role getBlueprintUploaderRole() {
+        return getRole(data.getBlueprintUploaderRoleId());
     }
 
     public @Nullable GuildMessageChannel getDashboardChannel() {
@@ -183,6 +187,11 @@ public class GuildManager {
 
     public void setSaveManagerRole(@Nullable String roleId) {
         data.setSaveManagerRoleId(roleId);
+        save();
+    }
+
+    public void setBlueprintUploaderRole(@Nullable String roleId) {
+        data.setBlueprintUploaderRoleId(roleId);
         save();
     }
 

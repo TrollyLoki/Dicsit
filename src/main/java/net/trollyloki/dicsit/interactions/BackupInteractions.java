@@ -15,11 +15,7 @@ import net.dv8tion.jda.api.interactions.modals.ModalMapping;
 import net.dv8tion.jda.api.modals.Modal;
 import net.dv8tion.jda.api.requests.ErrorResponse;
 import net.dv8tion.jda.api.utils.FileUpload;
-import net.trollyloki.dicsit.IndependentRateLimiter;
-import net.trollyloki.dicsit.InteractionUtils;
-import net.trollyloki.dicsit.MessageLinesUpdater;
-import net.trollyloki.dicsit.SaveInfo;
-import net.trollyloki.dicsit.Server;
+import net.trollyloki.dicsit.*;
 import net.trollyloki.jicsit.save.SaveFileReader;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -30,11 +26,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -71,7 +63,7 @@ public final class BackupInteractions {
     }
 
     public static void onBackupCommand(SlashCommandInteractionEvent event) {
-        Map<UUID, Server> servers = getAllServersIfAdmin(event, true, true);
+        Map<UUID, Server> servers = getAllServersIfAdmin(event, true, ActionType.SAVE_MANAGEMENT);
         if (servers == null)
             return;
 
@@ -94,7 +86,7 @@ public final class BackupInteractions {
             return;
         }
 
-        List<Server> servers = getServersIfAdmin(event, serverIds.getAsStringList(), true);
+        List<Server> servers = getServersIfAdmin(event, serverIds.getAsStringList(), ActionType.SAVE_MANAGEMENT);
         if (servers == null)
             return;
 

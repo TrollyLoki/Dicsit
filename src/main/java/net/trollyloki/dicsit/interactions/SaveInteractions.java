@@ -50,7 +50,7 @@ public final class SaveInteractions {
     private static final Emoji ERROR_EMOJI = Emoji.fromUnicode("❌");
 
     public static void onSaveCommand(SlashCommandInteractionEvent event) {
-        Map<UUID, Server> servers = getAllServersIfAdmin(event, false, true);
+        Map<UUID, Server> servers = getAllServersIfAdmin(event, false, ActionType.SAVE_MANAGEMENT);
         if (servers == null)
             return;
 
@@ -58,7 +58,7 @@ public final class SaveInteractions {
     }
 
     public static void onSaveButton(ButtonInteractionEvent event, String serverIdString) {
-        Server server = getServerIfAdmin(event, serverIdString, true);
+        Server server = getServerIfAdmin(event, serverIdString, ActionType.SAVE_MANAGEMENT);
         if (server == null)
             return;
 
@@ -99,7 +99,7 @@ public final class SaveInteractions {
             serverIdString = serverIds.getAsStringList().getFirst();
         }
 
-        Server server = getServerIfAdmin(event, serverIdString, true);
+        Server server = getServerIfAdmin(event, serverIdString, ActionType.SAVE_MANAGEMENT);
         if (server == null)
             return;
 

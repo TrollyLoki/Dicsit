@@ -23,14 +23,8 @@ import static net.trollyloki.dicsit.interactions.AboutInteractions.onAboutComman
 import static net.trollyloki.dicsit.interactions.AddInteractions.*;
 import static net.trollyloki.dicsit.interactions.AnalyzeSaveInteractions.ANALYZE_SAVE_CONTEXT_COMMAND_NAME;
 import static net.trollyloki.dicsit.interactions.AnalyzeSaveInteractions.onAnalyzeSaveFromMessage;
-import static net.trollyloki.dicsit.interactions.BackupInteractions.BACKUP_COMMAND_NAME;
-import static net.trollyloki.dicsit.interactions.BackupInteractions.BACKUP_MODAL_ID;
-import static net.trollyloki.dicsit.interactions.BackupInteractions.onBackupCommand;
-import static net.trollyloki.dicsit.interactions.BackupInteractions.onBackupModal;
-import static net.trollyloki.dicsit.interactions.ChangePasswordInteractions.CHANGE_PASSWORD_BUTTON_ID;
-import static net.trollyloki.dicsit.interactions.ChangePasswordInteractions.CHANGE_PASSWORD_MODAL_ID;
-import static net.trollyloki.dicsit.interactions.ChangePasswordInteractions.onChangePasswordButton;
-import static net.trollyloki.dicsit.interactions.ChangePasswordInteractions.onChangePasswordModal;
+import static net.trollyloki.dicsit.interactions.BackupInteractions.*;
+import static net.trollyloki.dicsit.interactions.ChangePasswordInteractions.*;
 import static net.trollyloki.dicsit.interactions.CreativeModeInteractions.*;
 import static net.trollyloki.dicsit.interactions.DeferredActionsInteractions.*;
 import static net.trollyloki.dicsit.interactions.DeployInteractions.*;
@@ -39,10 +33,7 @@ import static net.trollyloki.dicsit.interactions.InvalidateTokensInteractions.on
 import static net.trollyloki.dicsit.interactions.ListInteractions.*;
 import static net.trollyloki.dicsit.interactions.NewSessionInteractions.*;
 import static net.trollyloki.dicsit.interactions.ReloadInteractions.*;
-import static net.trollyloki.dicsit.interactions.RenameInteractions.RENAME_BUTTON_ID;
-import static net.trollyloki.dicsit.interactions.RenameInteractions.RENAME_MODAL_ID;
-import static net.trollyloki.dicsit.interactions.RenameInteractions.onRenameButton;
-import static net.trollyloki.dicsit.interactions.RenameInteractions.onRenameModal;
+import static net.trollyloki.dicsit.interactions.RenameInteractions.*;
 import static net.trollyloki.dicsit.interactions.SaveInteractions.*;
 import static net.trollyloki.dicsit.interactions.ServerOptionsInteractions.*;
 import static net.trollyloki.dicsit.interactions.SettingsInteractions.*;
@@ -120,6 +111,7 @@ public class InteractionListener extends ListenerAdapter {
             switch (id[0]) {
                 case ADMIN_ROLE_SELECT_ID -> onAdminRoleSelect(event);
                 case SAVE_MANAGER_ROLE_SELECT_ID -> onSaveManagerRoleSelect(event);
+                case BLUEPRINT_UPLOADER_ROLE_SELECT_ID -> onBlueprintUploaderRoleSelect(event);
                 case DASHBOARD_CHANNEL_SELECT_ID -> onDashboardChannelSelect(event);
                 case LOG_CHANNEL_SELECT_ID -> onLogChannelSelect(event);
                 case ALERT_ROLE_SELECT_ID -> onAlertRoleSelect(event);

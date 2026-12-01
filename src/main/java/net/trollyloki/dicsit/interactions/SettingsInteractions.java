@@ -36,6 +36,7 @@ public final class SettingsInteractions {
             SETTINGS_COMMAND_NAME = "settings",
             ADMIN_ROLE_SELECT_ID = "admin-role",
             SAVE_MANAGER_ROLE_SELECT_ID = "save-manager-role",
+            BLUEPRINT_UPLOADER_ROLE_SELECT_ID = "blueprint-uploader-role",
             DASHBOARD_CHANNEL_SELECT_ID = "dashboard-channel",
             LOG_CHANNEL_SELECT_ID = "log-channel",
             ALERT_ROLE_SELECT_ID = "alert-role",
@@ -51,6 +52,7 @@ public final class SettingsInteractions {
 
         EntitySelectMenu.Builder adminRoleSelect = roleSelect(ADMIN_ROLE_SELECT_ID, guildManager.getAdminRole());
         EntitySelectMenu.Builder saveManagerRoleSelect = roleSelect(SAVE_MANAGER_ROLE_SELECT_ID, guildManager.getSaveManagerRole());
+        EntitySelectMenu.Builder blueprintUploaderRoleSelect = roleSelect(BLUEPRINT_UPLOADER_ROLE_SELECT_ID, guildManager.getBlueprintUploaderRole());
         EntitySelectMenu.Builder dashboardChannelSelect = messageChannelSelect(DASHBOARD_CHANNEL_SELECT_ID, guildManager.getDashboardChannel());
         EntitySelectMenu.Builder logChannelSelect = messageChannelSelect(LOG_CHANNEL_SELECT_ID, guildManager.getLogChannel());
         EntitySelectMenu.Builder alertRoleSelect = roleSelect(ALERT_ROLE_SELECT_ID, currentAlertRole);
@@ -70,6 +72,10 @@ public final class SettingsInteractions {
                 TextDisplay.of("### Save Manager Role"),
                 TextDisplay.of("Users with this role will be able to download and backup saves from **all added servers**"),
                 ActionRow.of(saveManagerRoleSelect.setPlaceholder("Select a role").setDisabled(!canManageGuild).build()),
+                Separator.createInvisible(Separator.Spacing.SMALL),
+                TextDisplay.of("### Blueprint Uploader Role"),
+                TextDisplay.of("Users with this role will be able to upload blueprints to **any added server**"),
+                ActionRow.of(blueprintUploaderRoleSelect.setPlaceholder("Select a role").setDisabled(!canManageGuild).build()),
                 Separator.createInvisible(Separator.Spacing.SMALL),
                 TextDisplay.of("### Dashboard Channel"),
                 TextDisplay.of("Live server statuses will be displayed in this channel"),
@@ -116,6 +122,16 @@ public final class SettingsInteractions {
 
         event.getHook().sendMessage("Save manager role set to " + selection.getAsMention()).setEphemeral(true).queue();
         logAction(event, "set the save manager role to " + selection.getAsMention());
+    }
+
+    public static void onBlueprintUploaderRoleSelect(EntitySelectInteractionEvent event) {
+        if (cannotManageGuild(event))
+            return;
+
+        IMentionable selection = onEntitySelectHelper(event, GuildManager::setBlueprintUploaderRole);
+
+        event.getHook().sendMessage("Blueprint uploader role set to " + selection.getAsMention()).setEphemeral(true).queue();
+        logAction(event, "set the blueprint uploader role to " + selection.getAsMention());
     }
 
     public static void onDashboardChannelSelect(EntitySelectInteractionEvent event) {

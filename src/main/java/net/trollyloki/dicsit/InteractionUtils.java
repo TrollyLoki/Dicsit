@@ -34,40 +34,24 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
-import java.awt.Color;
-import java.io.EOFException;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
+import java.awt.*;
+import java.io.*;
 import java.net.ConnectException;
 import java.security.cert.CertificateException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.IntFunction;
-import java.util.function.Supplier;
+import java.util.function.*;
 import java.util.stream.Collectors;
 
-import static net.trollyloki.dicsit.FormattingUtils.defaultSaveName;
-import static net.trollyloki.dicsit.FormattingUtils.formatDuration;
-import static net.trollyloki.dicsit.FormattingUtils.inlineServerDisplayName;
-import static net.trollyloki.dicsit.FormattingUtils.serverDisplayName;
+import static net.trollyloki.dicsit.FormattingUtils.*;
 import static net.trollyloki.dicsit.LoggingUtils.serverNameForLog;
 import static net.trollyloki.dicsit.LoggingUtils.withMDC;
 
@@ -155,21 +139,42 @@ public final class InteractionUtils {
         return true;
     }
 
-    public static boolean isNotAdmin(IReplyCallback callback) {
-        return isNotAdmin(callback, false);
+    public enum ActionType {
+        ADMIN,
+        SAVE_MANAGEMENT,
+        BLUEPRINT_UPLOAD,
     }
 
-    public static boolean isNotAdmin(IReplyCallback callback, boolean allowSaveManagers) {
+    private static boolean checkPermission(GuildManager guildManager, Member member, ActionType actionType) {
+        if (member.hasPermission(Permission.MANAGE_SERVER)) {
+            return true;
+        }
+
+        if (guildManager.hasAdminRole(member)) {
+            return true;
+        }
+
+        if (actionType == ActionType.SAVE_MANAGEMENT && guildManager.hasSaveManagerRole(member)) {
+            return true;
+        }
+
+        if (actionType == ActionType.BLUEPRINT_UPLOAD && guildManager.hasBlueprintUploaderRole(member)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public static boolean isNotAdmin(IReplyCallback callback) {
+        return isNotAdmin(callback, ActionType.ADMIN);
+    }
+
+    public static boolean isNotAdmin(IReplyCallback callback, ActionType actionType) {
         Member member = getMember(callback);
         if (member == null)
             return true;
 
-        GuildManager guildManager = getGuildManager(callback);
-        if (
-                member.hasPermission(Permission.MANAGE_SERVER)
-                        || guildManager.hasAdminRole(member)
-                        || allowSaveManagers && guildManager.hasSaveManagerRole(member)
-        ) {
+        if (checkPermission(getGuildManager(callback), member, actionType)) {
             return false;
         }
 
@@ -179,11 +184,11 @@ public final class InteractionUtils {
     }
 
     public static @Nullable Server getServerIfAdmin(IReplyCallback callback, String serverIdString) {
-        return getServerIfAdmin(callback, serverIdString, false);
+        return getServerIfAdmin(callback, serverIdString, ActionType.ADMIN);
     }
 
-    public static @Nullable Server getServerIfAdmin(IReplyCallback callback, String serverIdString, boolean allowSaveManagers) {
-        if (isNotAdmin(callback, allowSaveManagers))
+    public static @Nullable Server getServerIfAdmin(IReplyCallback callback, String serverIdString, ActionType actionType) {
+        if (isNotAdmin(callback, actionType))
             return null;
 
         Server server = getGuildManager(callback).getServer(UUID.fromString(serverIdString));
@@ -196,11 +201,11 @@ public final class InteractionUtils {
     }
 
     public static @Nullable Map<UUID, Server> getAllServersIfAdmin(IReplyCallback callback, boolean ignoreServerChannels) {
-        return getAllServersIfAdmin(callback, ignoreServerChannels, false);
+        return getAllServersIfAdmin(callback, ignoreServerChannels, ActionType.ADMIN);
     }
 
-    public static @Nullable Map<UUID, Server> getAllServersIfAdmin(IReplyCallback callback, boolean ignoreServerChannels, boolean allowSaveManagers) {
-        if (isNotAdmin(callback, allowSaveManagers))
+    public static @Nullable Map<UUID, Server> getAllServersIfAdmin(IReplyCallback callback, boolean ignoreServerChannels, ActionType actionType) {
+        if (isNotAdmin(callback, actionType))
             return null;
 
         GuildManager guildManager = getGuildManager(callback);
@@ -223,13 +228,13 @@ public final class InteractionUtils {
     }
 
     public static @Nullable List<Server> getServersIfAdmin(IReplyCallback callback, Collection<String> serverIdStrings) {
-        return getServersIfAdmin(callback, serverIdStrings, false);
+        return getServersIfAdmin(callback, serverIdStrings, ActionType.ADMIN);
     }
 
-    public static @Nullable List<Server> getServersIfAdmin(IReplyCallback callback, Collection<String> serverIdStrings, boolean allowSaveManagers) {
+    public static @Nullable List<Server> getServersIfAdmin(IReplyCallback callback, Collection<String> serverIdStrings, ActionType actionType) {
         List<Server> servers = new ArrayList<>(serverIdStrings.size());
         for (String serverIdString : serverIdStrings) {
-            Server server = getServerIfAdmin(callback, serverIdString, allowSaveManagers);
+            Server server = getServerIfAdmin(callback, serverIdString, actionType);
             if (server == null)
                 return null;
 

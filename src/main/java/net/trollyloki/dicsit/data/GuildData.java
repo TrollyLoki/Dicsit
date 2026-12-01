@@ -16,6 +16,7 @@ public class GuildData {
 
     private @Nullable String adminRoleId;
     private @Nullable String saveManagerRoleId;
+    private @Nullable String blueprintUploaderRoleId;
     private @Nullable String dashboardChannelId;
     private @Nullable String logChannelId;
     private @Nullable String alertRoleId;
@@ -47,6 +48,14 @@ public class GuildData {
 
     public void setSaveManagerRoleId(@Nullable String saveManagerRoleId) {
         this.saveManagerRoleId = saveManagerRoleId;
+    }
+
+    public @Nullable String getBlueprintUploaderRoleId() {
+        return blueprintUploaderRoleId;
+    }
+
+    public void setBlueprintUploaderRoleId(@Nullable String blueprintUploaderRoleId) {
+        this.blueprintUploaderRoleId = blueprintUploaderRoleId;
     }
 
     public @Nullable String getDashboardChannelId() {

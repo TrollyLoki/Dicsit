@@ -94,7 +94,7 @@ public final class UploadBlueprintsInteractions {
 
     // There's no common interface combining just IReplyCallback and IModalCallback
     private static void onUploadBlueprintsHelper(IReplyCallback replyCallback, IModalCallback modalCallback, Function<String, LabelChildComponent> blueprintFilesComponentCreator) {
-        Map<UUID, Server> servers = getAllServersIfAdmin(replyCallback, false);
+        Map<UUID, Server> servers = getAllServersIfAdmin(replyCallback, false, ActionType.BLUEPRINT_UPLOAD);
         if (servers == null)
             return;
 
@@ -102,7 +102,7 @@ public final class UploadBlueprintsInteractions {
     }
 
     public static void onUploadBlueprintsButton(ButtonInteractionEvent event, String serverIdString) {
-        Server server = getServerIfAdmin(event, serverIdString);
+        Server server = getServerIfAdmin(event, serverIdString, ActionType.BLUEPRINT_UPLOAD);
         if (server == null)
             return;
 
@@ -139,7 +139,7 @@ public final class UploadBlueprintsInteractions {
             serverIdString = serverIds.getAsStringList().getFirst();
         }
 
-        Server server = getServerIfAdmin(event, serverIdString, false);
+        Server server = getServerIfAdmin(event, serverIdString, ActionType.BLUEPRINT_UPLOAD);
         if (server == null)
             return;
 
