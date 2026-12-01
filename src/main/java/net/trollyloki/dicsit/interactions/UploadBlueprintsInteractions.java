@@ -1,9 +1,7 @@
 package net.trollyloki.dicsit.interactions;
 
 import net.dv8tion.jda.api.components.ModalTopLevelComponent;
-import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.attachmentupload.AttachmentUpload;
-import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.label.Label;
 import net.dv8tion.jda.api.components.label.LabelChildComponent;
 import net.dv8tion.jda.api.components.selections.SelectMenu;
@@ -15,7 +13,6 @@ import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.MessageContextInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
-import net.dv8tion.jda.api.interactions.callbacks.IDeferrableCallback;
 import net.dv8tion.jda.api.interactions.callbacks.IModalCallback;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.dv8tion.jda.api.interactions.modals.ModalMapping;
@@ -189,7 +186,7 @@ public final class UploadBlueprintsInteractions {
         uploadBlueprintFilesAsync(event, attachmentInfos, serverIdString, server, sftpInfo);
     }
 
-    private static void uploadBlueprintFilesAsync(IDeferrableCallback callback, List<AttachmentInfo> attachmentInfos, String serverIdString, Server server, SftpInfo sftpInfo) {
+    private static void uploadBlueprintFilesAsync(IReplyCallback callback, List<AttachmentInfo> attachmentInfos, String serverIdString, Server server, SftpInfo sftpInfo) {
         getActiveSessionNameAsyncWithMDC(server).whenCompleteAsync(withMDC((sessionName, throwable) -> {
             if (throwable != null) {
                 callback.getHook().editOriginal(InteractionUtils.exceptionMessage(throwable)).queue();
@@ -274,9 +271,7 @@ public final class UploadBlueprintsInteractions {
                         if (successCount > 0) {
                             logActionWithServer(callback, "uploaded " + successCount + " blueprint file" + (successCount == 1 ? "" : "s") + " to", server.getName());
 
-                            callback.getHook().editOriginal(String.join("\n", messageLines)).setComponents(ActionRow.of(
-                                    Button.primary(buildId(ReloadInteractions.RELOAD_BUTTON_ID, serverIdString), "Reload Session")
-                            )).queue();
+                            reloadOrDeferReloadAsync(callback, serverIdString, server, String.join("\n", messageLines) + "\n\n");
                         }
 
                     } catch (Exception e) {
@@ -293,6 +288,27 @@ public final class UploadBlueprintsInteractions {
                 callback.getHook().editOriginal("Failed to initialize client")
                         .setComponents(Collections.emptySet()).queue();
                 LOGGER.error("Failed to initialize SSH client", e);
+            }
+        }));
+    }
+
+    private static void reloadOrDeferReloadAsync(IReplyCallback callback, String serverIdString, Server server, String messagePrefix) {
+        checkForPlayersAsyncWithMDC(Collections.singletonList(server)).thenAcceptAsync(withMDC(message -> {
+            if (message == null) {
+
+                ReloadInteractions.reload(callback, false, Collections.singletonList(serverIdString), Collections.singletonList(server), messagePrefix,
+                        "The blueprints are now available on "
+                );
+
+            } else {
+
+                getGuildManager(callback).deferReload(UUID.fromString(serverIdString));
+                logActionWithServer(callback, "deferred reloading", server.getName());
+
+                callback.getHook().editOriginal(messagePrefix +
+                        "The blueprints will be made available on " + inlineServerDisplayName(server.getName()) + " once all players disconnect"
+                ).queue();
+
             }
         }));
     }

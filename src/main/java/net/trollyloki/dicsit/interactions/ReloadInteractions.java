@@ -212,14 +212,18 @@ public final class ReloadInteractions {
         ).setComponents(Collections.emptySet()).queue();
     }
 
-    private static void reload(IReplyCallback callback, boolean shutdown, List<String> serverIdStrings, List<Server> servers) {
+    static void reload(IReplyCallback callback, boolean shutdown, List<String> serverIdStrings, List<Server> servers) {
+        reload(callback, shutdown, serverIdStrings, servers, "", "Successfully reloaded ");
+    }
+
+    static void reload(IReplyCallback callback, boolean shutdown, List<String> serverIdStrings, List<Server> servers, String messagePrefix, String reloadSuccessPrefix) {
         String actionPrefix = "Re" + (shutdown ? "start" : "load") + "ing ";
         List<String> messageLines = Collections.synchronizedList(servers.stream()
                 .map(server -> actionPrefix + inlineServerDisplayName(server.getName()) + "...")
                 .collect(Collectors.toList())
         );
         // No need to synchronize here, the list won't be changing yet
-        callback.getHook().editOriginal(String.join("\n", messageLines))
+        callback.getHook().editOriginal(messagePrefix + String.join("\n", messageLines))
                 .setComponents(Collections.emptySet()).queue();
 
         if (shutdown) {
@@ -258,12 +262,12 @@ public final class ReloadInteractions {
                     return "Successfully restarted " + inlineServerDisplayName(server.getName());
                 } else {
                     logActionWithServer(callback, "reloaded", server.getName());
-                    return "Successfully reloaded " + inlineServerDisplayName(server.getName());
+                    return reloadSuccessPrefix + inlineServerDisplayName(server.getName());
                 }
             })).exceptionally(withMDC(InteractionUtils::exceptionMessage)).thenAcceptAsync(withMDC(message -> {
                 messageLines.set(index, message);
                 synchronized (messageLines) {
-                    callback.getHook().editOriginal(String.join("\n", messageLines)).queue();
+                    callback.getHook().editOriginal(messagePrefix + String.join("\n", messageLines)).queue();
                 }
             }));
         }
