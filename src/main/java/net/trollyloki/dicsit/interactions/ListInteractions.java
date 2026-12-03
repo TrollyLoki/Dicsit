@@ -34,17 +34,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
-import static net.trollyloki.dicsit.FormattingUtils.escapedServerName;
-import static net.trollyloki.dicsit.FormattingUtils.formatDuration;
-import static net.trollyloki.dicsit.FormattingUtils.inlineServerDisplayName;
-import static net.trollyloki.dicsit.FormattingUtils.serverDisplayName;
+import static net.trollyloki.dicsit.FormattingUtils.*;
 import static net.trollyloki.dicsit.InteractionListener.buildId;
 import static net.trollyloki.dicsit.InteractionUtils.*;
 import static net.trollyloki.dicsit.LoggingUtils.serverNameForLog;
@@ -74,6 +67,7 @@ public final class ListInteractions {
             CONFIRM_FINGERPRINT_BUTTON_ID = "fingerprint",
             CONFIGURE_SFTP_BUTTON_ID = "configure-sftp",
             CONFIGURE_SFTP_MODAL_ID = "configure-sftp",
+            DELETE_SFTP_CONFIGURATION_BUTTON_ID = "delete-sftp-configuration",
             LIST_REMOVE_BUTTON_ID = "list-remove",
             OFFLINE_ALERT_DELAY_SELECT_ID = "server-offline-alert-delay",
             DISABLE_SAVING_BUTTON_ID = "disable-saving",
@@ -83,14 +77,20 @@ public final class ListInteractions {
             EVENT_SERVER_BUTTON_ID = "event-server";
 
     private static Container serverDetailsContainer(Interaction interaction, String serverIdString, Server server) {
-        List<Button> buttons = new ArrayList<>(3);
+
+        List<Button> buttons = new ArrayList<>(4);
         buttons.add(Button.primary(buildId(LIST_AUTHENTICATE_BUTTON_ID, serverIdString), server.hasToken() ? "Reauthenticate" : "Authenticate"));
         if (server.hasToken()) {
             buttons.add(Button.secondary(buildId(LIST_DEAUTHENTICATE_BUTTON_ID, serverIdString), "Deauthenticate"));
         }
         buttons.add(Button.secondary(buildId(UPDATE_FINGERPRINT_BUTTON_ID, serverIdString), "Update Fingerprint"));
-        buttons.add(Button.secondary(buildId(CONFIGURE_SFTP_BUTTON_ID, serverIdString), "Configure SFTP"));
         buttons.add(Button.danger(buildId(LIST_REMOVE_BUTTON_ID, serverIdString), "Remove"));
+
+        List<Button> sftpButtons = new ArrayList<>(2);
+        sftpButtons.add(Button.secondary(buildId(CONFIGURE_SFTP_BUTTON_ID, serverIdString), server.getSftpInfo() != null ? "Reconfigure SFTP" : "Configure SFTP"));
+        if (server.getSftpInfo() != null) {
+            sftpButtons.add(Button.secondary(buildId(DELETE_SFTP_CONFIGURATION_BUTTON_ID, serverIdString), "Delete SFTP Configuration"));
+        }
 
         GuildManager guildManager = getGuildManager(interaction);
         UUID serverId = UUID.fromString(serverIdString);
@@ -108,6 +108,7 @@ public final class ListInteractions {
                 TextDisplay.of("### Port\n```" + server.getPort() + "```"),
                 TextDisplay.of("### Fingerprint\n```" + server.getFingerprint() + "```"),
                 ActionRow.of(buttons),
+                ActionRow.of(sftpButtons),
                 Separator.createDivider(Separator.Spacing.LARGE),
                 TextDisplay.of("### Offline Alert Delay" +
                         "\nIf this server goes and stays offline for this amount of time, an alert will be sent to the log channel set in " + Dicsit.get().getCommand(SETTINGS_COMMAND_NAME).getAsMention() + " (currently " + logChannelString + ")"),
@@ -467,6 +468,22 @@ public final class ListInteractions {
         }
         event.deferEdit().queue();
         event.getHook().sendMessage("Invalid port").setEphemeral(true).queue();
+    }
+
+    public static void onDeleteSftpConfigurationButton(ButtonInteractionEvent event, String serverIdString) {
+        Server server = getServerIfAdmin(event, serverIdString);
+        if (server == null)
+            return;
+
+        if (!getGuildManager(event).setServerSftpInfo(UUID.fromString(serverIdString), null)) {
+            event.reply("Failed to delete SFTP configuration").setEphemeral(true).queue();
+            return;
+        }
+
+        event.editComponents(detailsComponents(event, serverIdString, server)).useComponentsV2().queue();
+
+        event.getHook().sendMessage("SFTP configuration deleted").setEphemeral(true).queue();
+        logActionWithServer(event, "deleted the SFTP configuration for", server.getName());
     }
 
     public static void onOfflineAlertDelaySelect(StringSelectInteractionEvent event, String serverIdString) {

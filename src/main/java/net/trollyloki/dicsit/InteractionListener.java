@@ -141,6 +141,7 @@ public class InteractionListener extends ListenerAdapter {
                 case CANCEL_FINGERPRINT_UPDATE_BUTTON_ID -> onCancelFingerprintUpdateButton(event, id[1]);
                 case CONFIRM_FINGERPRINT_BUTTON_ID -> onConfirmFingerprintButton(event, id[1], id[2]);
                 case CONFIGURE_SFTP_BUTTON_ID -> onConfigureSftpButton(event, id[1]);
+                case DELETE_SFTP_CONFIGURATION_BUTTON_ID -> onDeleteSftpConfigurationButton(event, id[1]);
                 case LIST_REMOVE_BUTTON_ID -> onListRemoveButton(event, id[1]);
                 case UNSET_SERVER_CHANNEL_BUTTON_ID -> onUnsetServerChannelButton(event, id[1]);
                 case ALLOW_RELOADING_BUTTON_ID -> onAllowReloadingButton(event, id[1], Boolean.parseBoolean(id[2]));
