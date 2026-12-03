@@ -14,10 +14,7 @@ import net.dv8tion.jda.api.interactions.components.ComponentInteraction;
 import net.trollyloki.dicsit.InteractionUtils;
 import net.trollyloki.dicsit.Server;
 import net.trollyloki.jicsit.save.Session;
-import net.trollyloki.jicsit.server.https.HttpsApi;
-import net.trollyloki.jicsit.server.https.ServerGameState;
-import net.trollyloki.jicsit.server.https.ServerOptions;
-import net.trollyloki.jicsit.server.https.ServerSessions;
+import net.trollyloki.jicsit.server.https.*;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -45,15 +42,19 @@ public final class ServerOptionsInteractions {
             SET_SERVER_OPTION_COMPONENT_ID = "set-server-option",
             AUTOLOAD_SESSION_NAME_SELECT_ID = "autoload-session-name";
 
+    private static final Emoji INFO_EMOJI = Emoji.fromUnicode("ℹ️");
     private static final Emoji RELOAD_EMOJI = Emoji.fromUnicode("🔄");
 
-    private static StringSelectMenu autoloadSessionNameSelectMenu(String serverIdString, ServerSessions sessions, ServerGameState gameState) {
+    private static StringSelectMenu autoloadSessionNameSelectMenu(String serverIdString, @Nullable ServerSessions sessions, ServerGameState gameState, boolean enabled) {
         String customId = buildId(AUTOLOAD_SESSION_NAME_SELECT_ID, serverIdString);
         StringSelectMenu.Builder selectMenu = StringSelectMenu.create(customId);
 
-        List<String> sessionNames = new ArrayList<>(sessions.sessions().size() + 1);
-        for (Session session : sessions.sessions()) {
-            sessionNames.add(session.sessionName());
+        List<String> sessionNames = new ArrayList<>();
+
+        if (sessions != null) {
+            for (Session session : sessions.sessions()) {
+                sessionNames.add(session.sessionName());
+            }
         }
 
         String current = gameState.autoLoadSessionName();
@@ -77,6 +78,7 @@ public final class ServerOptionsInteractions {
             selectMenu.setPlaceholder("Select a session").setDefaultValues(current);
         }
 
+        selectMenu.setDisabled(!enabled);
         return selectMenu.build();
     }
 
@@ -132,7 +134,7 @@ public final class ServerOptionsInteractions {
         return (int) Float.parseFloat(value);
     }
 
-    private static StringSelectMenu valueSelectMenu(String serverIdString, ServerOptions options, String key, String... values) {
+    private static StringSelectMenu valueSelectMenu(String serverIdString, ServerOptions options, String key, String[] values, boolean enabled) {
         String current = getPendingOrCurrentValue(options, key);
 
         String customId = buildId(SET_SERVER_OPTION_COMPONENT_ID, serverIdString, key);
@@ -144,6 +146,8 @@ public final class ServerOptionsInteractions {
         if (current != null) {
             selectMenu.setDefaultValues(current);
         }
+
+        selectMenu.setDisabled(!enabled);
         return selectMenu.build();
     }
 
@@ -179,11 +183,11 @@ public final class ServerOptionsInteractions {
         }
     }
 
-    private static StringSelectMenu autosaveIntervalSelectMenu(String serverIdString, ServerOptions options) {
+    private static StringSelectMenu autosaveIntervalSelectMenu(String serverIdString, ServerOptions options, boolean enabled) {
         Integer current = getPendingOrCurrentInteger(options, ServerOptions.AUTOSAVE_INTERVAL);
 
         String customId = buildId(SET_SERVER_OPTION_COMPONENT_ID, serverIdString, ServerOptions.AUTOSAVE_INTERVAL);
-        return createIntSelectMenu(customId, ServerOptionsInteractions::formatInterval, current, AUTOSAVE_INTERVAL_OPTIONS);
+        return createIntSelectMenu(customId, ServerOptionsInteractions::formatInterval, current, AUTOSAVE_INTERVAL_OPTIONS).withDisabled(!enabled);
     }
 
     private static String formatRestartTime(int minutes) {
@@ -200,14 +204,14 @@ public final class ServerOptionsInteractions {
         }
     }
 
-    private static StringSelectMenu restartScheduleSelectMenu(String serverIdString, ServerOptions options) {
+    private static StringSelectMenu restartScheduleSelectMenu(String serverIdString, ServerOptions options, boolean enabled) {
         Integer current = getPendingOrCurrentInteger(options, ServerOptions.SERVER_RESTART_SCHEDULE);
 
         String customId = buildId(SET_SERVER_OPTION_COMPONENT_ID, serverIdString, ServerOptions.SERVER_RESTART_SCHEDULE);
-        return createIntSelectMenu(customId, ServerOptionsInteractions::formatRestartTime, current, RESTART_SCHEDULE_OPTIONS);
+        return createIntSelectMenu(customId, ServerOptionsInteractions::formatRestartTime, current, RESTART_SCHEDULE_OPTIONS).withDisabled(!enabled);
     }
 
-    private static Button booleanButton(String serverIdString, ServerOptions options, String key) {
+    private static Button booleanButton(String serverIdString, ServerOptions options, String key, boolean enabled) {
         String value;
         Emoji emoji;
         if ("true".equalsIgnoreCase(getPendingOrCurrentValue(options, key))) {
@@ -223,7 +227,7 @@ public final class ServerOptionsInteractions {
         }
 
         return Button.secondary(buildId(SET_SERVER_OPTION_COMPONENT_ID, serverIdString, key, value), getOptionName(key))
-                .withEmoji(emoji);
+                .withEmoji(emoji).withDisabled(!enabled);
     }
 
     private static TextDisplay labelText(ServerOptions options, String key) {
@@ -234,51 +238,60 @@ public final class ServerOptionsInteractions {
         return TextDisplay.of(string);
     }
 
-    private record OptionsInfo(ServerOptions options, ServerSessions sessions, ServerGameState gameState) {
+    private record OptionsInfo(ServerOptions options, @Nullable ServerSessions sessions, ServerGameState gameState) {
         static OptionsInfo get(HttpsApi httpsApi) {
-            return new OptionsInfo(httpsApi.getServerOptions(), httpsApi.enumerateSessions(), httpsApi.queryServerState());
+            ServerOptions options = httpsApi.getServerOptions();
+            ServerSessions sessions = httpsApi.getPrivilegeLevel() != PrivilegeLevel.CLIENT ? httpsApi.enumerateSessions() : null;
+            ServerGameState gameState = httpsApi.queryServerState();
+            return new OptionsInfo(options, sessions, gameState);
         }
     }
 
-    private static Container optionsContainer(String serverIdString, @Nullable String serverName, OptionsInfo optionsInfo) {
+    private static Container optionsContainer(String serverIdString, Server server, OptionsInfo optionsInfo) {
         List<ContainerChildComponent> components = new ArrayList<>(21);
 
-        components.add(TextDisplay.of("# Server Options\n## " + escapedServerName(serverName)));
+        String header = "# Server Options\n## " + escapedServerName(server.getName());
+        if (!server.hasToken()) {
+            header += "\n" + INFO_EMOJI.getFormatted() + " Authenticate to change server options.";
+        }
+        components.add(TextDisplay.of(header));
         components.add(Separator.createDivider(Separator.Spacing.SMALL));
 
         components.add(TextDisplay.of("### Dedicated Server"));
         components.add(TextDisplay.of(AUTOLOAD_SESSION_NAME));
-        components.add(ActionRow.of(autoloadSessionNameSelectMenu(serverIdString, optionsInfo.sessions, optionsInfo.gameState)));
+        components.add(ActionRow.of(autoloadSessionNameSelectMenu(serverIdString, optionsInfo.sessions, optionsInfo.gameState, server.hasToken())));
         components.add(ActionRow.of(
-                booleanButton(serverIdString, optionsInfo.options, ServerOptions.AUTO_PAUSE),
-                booleanButton(serverIdString, optionsInfo.options, ServerOptions.AUTO_SAVE_ON_DISCONNECT)
+                booleanButton(serverIdString, optionsInfo.options, ServerOptions.AUTO_PAUSE, server.hasToken()),
+                booleanButton(serverIdString, optionsInfo.options, ServerOptions.AUTO_SAVE_ON_DISCONNECT, server.hasToken())
         ));
 
         components.add(TextDisplay.of("### Gameplay"));
         components.add(labelText(optionsInfo.options, ServerOptions.AUTOSAVE_INTERVAL));
-        components.add(ActionRow.of(autosaveIntervalSelectMenu(serverIdString, optionsInfo.options)));
+        components.add(ActionRow.of(autosaveIntervalSelectMenu(serverIdString, optionsInfo.options, server.hasToken())));
         components.add(labelText(optionsInfo.options, ServerOptions.SERVER_RESTART_SCHEDULE));
-        components.add(ActionRow.of(restartScheduleSelectMenu(serverIdString, optionsInfo.options)));
+        components.add(ActionRow.of(restartScheduleSelectMenu(serverIdString, optionsInfo.options, server.hasToken())));
         components.add(ActionRow.of(
-                booleanButton(serverIdString, optionsInfo.options, ServerOptions.SEND_CRASH_REPORTS),
-                booleanButton(serverIdString, optionsInfo.options, ServerOptions.SEND_GAMEPLAY_DATA)
+                booleanButton(serverIdString, optionsInfo.options, ServerOptions.SEND_CRASH_REPORTS, server.hasToken()),
+                booleanButton(serverIdString, optionsInfo.options, ServerOptions.SEND_GAMEPLAY_DATA, server.hasToken())
         ));
         components.add(labelText(optionsInfo.options, ServerOptions.NETWORK_QUALITY));
-        components.add(ActionRow.of(valueSelectMenu(serverIdString, optionsInfo.options, ServerOptions.NETWORK_QUALITY, NETWORK_QUALITIES)));
+        components.add(ActionRow.of(valueSelectMenu(serverIdString, optionsInfo.options, ServerOptions.NETWORK_QUALITY, NETWORK_QUALITIES, server.hasToken())));
         components.add(ActionRow.of(
-                booleanButton(serverIdString, optionsInfo.options, ServerOptions.ENABLE_SEASONAL_EVENTS)
+                booleanButton(serverIdString, optionsInfo.options, ServerOptions.ENABLE_SEASONAL_EVENTS, server.hasToken())
         ));
         components.add(TextDisplay.of("### World"));
         components.add(labelText(optionsInfo.options, ServerOptions.WEATHER_PRESET));
-        components.add(ActionRow.of(valueSelectMenu(serverIdString, optionsInfo.options, ServerOptions.WEATHER_PRESET, WEATHER_PRESETS)));
+        components.add(ActionRow.of(valueSelectMenu(serverIdString, optionsInfo.options, ServerOptions.WEATHER_PRESET, WEATHER_PRESETS, server.hasToken())));
 
         if (!optionsInfo.options.pending().isEmpty()) {
             components.add(Separator.createDivider(Separator.Spacing.SMALL));
             components.add(TextDisplay.of(RELOAD_EMOJI.getFormatted() + " Some changes require a reload or restart to be applied"));
-            components.add(ActionRow.of(
-                    Button.primary(buildId(ReloadInteractions.RELOAD_BUTTON_ID, serverIdString), "Reload Session"),
-                    Button.secondary(buildId(ReloadInteractions.RESTART_BUTTON_ID, serverIdString), "Restart Server")
-            ));
+            if (server.hasToken()) {
+                components.add(ActionRow.of(
+                        Button.primary(buildId(ReloadInteractions.RELOAD_BUTTON_ID, serverIdString), "Reload Session"),
+                        Button.secondary(buildId(ReloadInteractions.RESTART_BUTTON_ID, serverIdString), "Restart Server")
+                ));
+            }
         }
 
         return Container.of(components);
@@ -291,9 +304,12 @@ public final class ServerOptionsInteractions {
 
         event.deferReply(true).queue();
 
-        requestAsyncWithMDC(server, "get server options for", OptionsInfo::get).thenAcceptAsync(withMDC(optionsInfo -> {
+        requestAsyncWithMDC(server, "get server options for", httpsApi -> {
+            autoAuthenticate(httpsApi, server.getName());
+            return OptionsInfo.get(httpsApi);
+        }).thenAcceptAsync(withMDC(optionsInfo -> {
 
-            event.getHook().editOriginalComponents(optionsContainer(serverIdString, server.getName(), optionsInfo))
+            event.getHook().editOriginalComponents(optionsContainer(serverIdString, server, optionsInfo))
                     .useComponentsV2().queue();
 
         })).exceptionallyAsync(withMDC(throwable -> {
@@ -318,7 +334,7 @@ public final class ServerOptionsInteractions {
         }).thenAcceptAsync(withMDC(optionsInfo -> {
             logActionWithServer(event, "set " + AUTOLOAD_SESSION_NAME + " to " + escapeAll(autoloadSessionName) + " for", server.getName());
 
-            event.getHook().editOriginalComponents(optionsContainer(serverIdString, server.getName(), optionsInfo))
+            event.getHook().editOriginalComponents(optionsContainer(serverIdString, server, optionsInfo))
                     .useComponentsV2().queue();
 
         })).exceptionallyAsync(withMDC(throwable -> {
@@ -374,7 +390,7 @@ public final class ServerOptionsInteractions {
                 logActionWithServer(interaction, "set " + getOptionName(key) + " to " + formattedValue + " for", server.getName());
             }
 
-            interaction.getHook().editOriginalComponents(optionsContainer(serverIdString, server.getName(), optionsInfo))
+            interaction.getHook().editOriginalComponents(optionsContainer(serverIdString, server, optionsInfo))
                     .useComponentsV2().queue();
 
         })).exceptionallyAsync(withMDC(throwable -> {

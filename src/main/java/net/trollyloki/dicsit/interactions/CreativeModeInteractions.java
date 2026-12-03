@@ -13,9 +13,7 @@ import net.dv8tion.jda.api.interactions.components.ComponentInteraction;
 import net.trollyloki.dicsit.InteractionUtils;
 import net.trollyloki.dicsit.Server;
 import net.trollyloki.jicsit.server.https.CreativeModeSettings;
-import net.trollyloki.jicsit.server.https.HttpsApi;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,6 +37,7 @@ public final class CreativeModeInteractions {
             CREATIVE_ENABLE_BUTTON_ID = "creative-enable",
             CREATIVE_VALUE_SELECT_ID = "creative-value";
 
+    private static final Emoji INFO_EMOJI = Emoji.fromUnicode("ℹ️");
     private static final Emoji WARNING_EMOJI = Emoji.fromUnicode("⚠️");
 
     private static String getSettingName(String key) {
@@ -73,7 +72,7 @@ public final class CreativeModeInteractions {
         };
     }
 
-    private static StringSelectMenu phaseSelectMenu(String serverIdString, CreativeModeSettings settings) {
+    private static StringSelectMenu phaseSelectMenu(String serverIdString, CreativeModeSettings settings, boolean enabled) {
         int current = Integer.parseInt(settings.settings().get(CreativeModeSettings.SET_GAME_PHASE));
 
         String customId = buildId(CREATIVE_VALUE_SELECT_ID, serverIdString, CreativeModeSettings.SET_GAME_PHASE);
@@ -83,23 +82,26 @@ public final class CreativeModeInteractions {
         }
         selectMenu.setDefaultValues(Integer.toString(current));
 
+        selectMenu.setDisabled(!enabled);
         return selectMenu.build();
     }
 
-    private static Button booleanButton(String serverIdString, CreativeModeSettings settings, String key) {
+    private static Button booleanButton(String serverIdString, CreativeModeSettings settings, String key, boolean enabled) {
         String customId = buildId(CREATIVE_ENABLE_BUTTON_ID, serverIdString, key);
         String settingName = getSettingName(key);
 
         if ("true".equalsIgnoreCase(settings.settings().get(key))) {
             return Button.secondary(customId, settingName).withEmoji(CHECKBOX_CHECKED_EMOJI).asDisabled();
         } else {
-            return Button.secondary(customId, settingName).withEmoji(CHECKBOX_EMPTY_EMOJI);
+            return Button.secondary(customId, settingName).withEmoji(CHECKBOX_EMPTY_EMOJI).withDisabled(!enabled);
         }
     }
 
-    private static Container settingsContainer(String serverIdString, @Nullable String serverName, CreativeModeSettings settings) {
-        String header = "# Creative Mode\n## " + escapedServerName(serverName);
-        if (!settings.enabled()) {
+    private static Container settingsContainer(String serverIdString, Server server, CreativeModeSettings settings) {
+        String header = "# Creative Mode\n## " + escapedServerName(server.getName());
+        if (!server.hasToken()) {
+            header += "\n" + INFO_EMOJI.getFormatted() + " Authenticate to change Creative Mode settings.";
+        } else if (!settings.enabled()) {
             header += "\n" + WARNING_EMOJI.getFormatted() + " Creative Mode is not currently enabled. Interacting with any of the below controls will automatically enable it for the current session.";
         }
         return Container.of(
@@ -107,27 +109,27 @@ public final class CreativeModeInteractions {
                 Separator.createDivider(Separator.Spacing.SMALL),
                 TextDisplay.of("### Gameplay"),
                 ActionRow.of(
-                        booleanButton(serverIdString, settings, CreativeModeSettings.NO_POWER),
-                        booleanButton(serverIdString, settings, CreativeModeSettings.NO_FUEL),
-                        booleanButton(serverIdString, settings, CreativeModeSettings.NO_UNLOCK_COST),
-                        booleanButton(serverIdString, settings, CreativeModeSettings.UNLOCK_ALTERNATE_RECIPES_INSTANTLY)
+                        booleanButton(serverIdString, settings, CreativeModeSettings.NO_POWER, server.hasToken()),
+                        booleanButton(serverIdString, settings, CreativeModeSettings.NO_FUEL, server.hasToken()),
+                        booleanButton(serverIdString, settings, CreativeModeSettings.NO_UNLOCK_COST, server.hasToken()),
+                        booleanButton(serverIdString, settings, CreativeModeSettings.UNLOCK_ALTERNATE_RECIPES_INSTANTLY, server.hasToken())
                 ),
                 TextDisplay.of("### Player Defaults"),
                 ActionRow.of(
-                        booleanButton(serverIdString, settings, CreativeModeSettings.NO_BUILD_COST),
-                        booleanButton(serverIdString, settings, CreativeModeSettings.GOD_MODE),
-                        booleanButton(serverIdString, settings, CreativeModeSettings.FLIGHT_MODE)
+                        booleanButton(serverIdString, settings, CreativeModeSettings.NO_BUILD_COST, server.hasToken()),
+                        booleanButton(serverIdString, settings, CreativeModeSettings.GOD_MODE, server.hasToken()),
+                        booleanButton(serverIdString, settings, CreativeModeSettings.FLIGHT_MODE, server.hasToken())
                 ),
                 TextDisplay.of("### Creatures"),
                 ActionRow.of(
-                        booleanButton(serverIdString, settings, CreativeModeSettings.DISABLE_ARACHNID_CREATURES)
+                        booleanButton(serverIdString, settings, CreativeModeSettings.DISABLE_ARACHNID_CREATURES, server.hasToken())
                 ),
                 TextDisplay.of("### Progression\n" + WARNING_EMOJI.getFormatted() + " These settings are **irreversible** unless a previous save is loaded."),
-                ActionRow.of(phaseSelectMenu(serverIdString, settings)),
+                ActionRow.of(phaseSelectMenu(serverIdString, settings, server.hasToken())),
                 ActionRow.of(
-                        booleanButton(serverIdString, settings, CreativeModeSettings.UNLOCK_ALL_TIERS),
-                        booleanButton(serverIdString, settings, CreativeModeSettings.UNLOCK_ALL_RESEARCH),
-                        booleanButton(serverIdString, settings, CreativeModeSettings.UNLOCK_ALL_IN_AWESOME_SHOP)
+                        booleanButton(serverIdString, settings, CreativeModeSettings.UNLOCK_ALL_TIERS, server.hasToken()),
+                        booleanButton(serverIdString, settings, CreativeModeSettings.UNLOCK_ALL_RESEARCH, server.hasToken()),
+                        booleanButton(serverIdString, settings, CreativeModeSettings.UNLOCK_ALL_IN_AWESOME_SHOP, server.hasToken())
                 )
         );
     }
@@ -139,11 +141,12 @@ public final class CreativeModeInteractions {
 
         event.deferReply(true).queue();
 
-        requestAsyncWithMDC(server, "get Creative Mode settings on",
-                HttpsApi::getCreativeModeSettings
-        ).thenAcceptAsync(withMDC(settings -> {
+        requestAsyncWithMDC(server, "get Creative Mode settings on", httpsApi -> {
+            autoAuthenticate(httpsApi, server.getName());
+            return httpsApi.getCreativeModeSettings();
+        }).thenAcceptAsync(withMDC(settings -> {
 
-            event.getHook().editOriginalComponents(settingsContainer(serverIdString, server.getName(), settings))
+            event.getHook().editOriginalComponents(settingsContainer(serverIdString, server, settings))
                     .useComponentsV2().queue();
 
         })).exceptionallyAsync(withMDC(throwable -> {
@@ -184,7 +187,7 @@ public final class CreativeModeInteractions {
             }
             logActionWithServer(interaction, action + " (Creative Mode) on", server.getName());
 
-            interaction.getHook().editOriginalComponents(settingsContainer(serverIdString, server.getName(), settings))
+            interaction.getHook().editOriginalComponents(settingsContainer(serverIdString, server, settings))
                     .useComponentsV2().queue();
 
         })).exceptionallyAsync(withMDC(throwable -> {

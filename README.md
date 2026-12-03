@@ -50,7 +50,8 @@ The `/add` command can be used to add a server given a host name or IP address a
 ### Per-Server Settings
 The `/list` command can be used to view server details, remove servers, or change per-server settings.
 
-- SFTP access to the server can be configured (only password authentication is supported currently)
+- SFTP access to the server for blueprint uploading can be configured (only password authentication is supported
+  currently)
 - The delay before offline alerts are sent can be set for this specific server
 - Creating saves on the server can be disabled, making the save **and** reload actions unavailable
 - A server channel can be chosen in which the reload, save, and upload commands automatically select the associated server
@@ -70,10 +71,11 @@ The dashboard channel displays live status information about all added servers a
 - The "Download Save" button creates a save on the server and then downloads that save
 - The "Upload Save" button can be used to upload a save file to the server and (optionally) load it
 - The "New Session" button can be used to create a new game on the server
-- The "Creative Mode" button can be used to **enable** specific Creative Mode settings on the server's currently loaded session (due to API limitations, the app cannot disable **any** Creative Mode settings)
+- The "Creative Mode" button can be used to view and **enable** specific Creative Mode settings on the server's
+  currently loaded session (due to API limitations, the app cannot disable **any** Creative Mode settings)
 - The "Upload Blueprints" button can be used to upload blueprints to the server
 - The "Rename Server" button can be used to rename the server
-- The "Server Options" button can be used to change the server's settings
+- The "Server Options" button can be used to view and change the server's settings
 - The "Restart Server" button creates a save on the server (unless saving is disabled) and then restarts the server
   - **Note:** This functionality relies on the server being set up to automatically restart if the process terminates
 - The "Change Client Password" button can be used to change or remove the server's client password

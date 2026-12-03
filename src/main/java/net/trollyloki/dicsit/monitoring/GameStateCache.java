@@ -4,7 +4,6 @@ import net.trollyloki.dicsit.GuildManager;
 import net.trollyloki.dicsit.InteractionUtils;
 import net.trollyloki.dicsit.Server;
 import net.trollyloki.jicsit.server.https.HttpsApi;
-import net.trollyloki.jicsit.server.https.PrivilegeLevel;
 import net.trollyloki.jicsit.server.https.ServerGameState;
 import net.trollyloki.jicsit.server.https.exception.ApiException;
 import net.trollyloki.jicsit.server.https.exception.InvalidTokenException;
@@ -20,9 +19,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-import static net.trollyloki.dicsit.LoggingUtils.serverNameForLog;
-import static net.trollyloki.dicsit.LoggingUtils.serverThreadFactory;
-import static net.trollyloki.dicsit.LoggingUtils.setMDC;
+import static net.trollyloki.dicsit.LoggingUtils.*;
 
 @NullMarked
 public class GameStateCache {
@@ -113,10 +110,8 @@ public class GameStateCache {
             String token = server.getToken();
             if (token != null) {
                 httpsApi.setToken(token);
-            } else if (httpsApi.getPrivilegeLevel() != PrivilegeLevel.CLIENT) {
-                LOGGER.info("Attempting passwordless login to {}", serverNameForLog(server.getName()));
-                httpsApi.setToken(null);
-                httpsApi.passwordlessLogin(PrivilegeLevel.CLIENT);
+            } else {
+                InteractionUtils.autoAuthenticate(httpsApi, server.getName());
             }
 
             ServerGameState gameState = httpsApi.queryServerState();

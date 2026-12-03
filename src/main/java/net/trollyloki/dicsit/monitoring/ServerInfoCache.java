@@ -22,28 +22,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 
-import static net.trollyloki.dicsit.FormattingUtils.buildLink;
-import static net.trollyloki.dicsit.FormattingUtils.escapeAll;
-import static net.trollyloki.dicsit.FormattingUtils.escapedServerName;
-import static net.trollyloki.dicsit.FormattingUtils.formatGameDuration;
+import static net.trollyloki.dicsit.FormattingUtils.*;
 import static net.trollyloki.dicsit.InteractionListener.DASHBOARD_REFRESH_BUTTON_ID;
 import static net.trollyloki.dicsit.InteractionListener.buildId;
-import static net.trollyloki.dicsit.InteractionUtils.GREEN_ACCENT;
-import static net.trollyloki.dicsit.InteractionUtils.RED_ACCENT;
-import static net.trollyloki.dicsit.InteractionUtils.YELLOW_ACCENT;
+import static net.trollyloki.dicsit.InteractionUtils.*;
 import static net.trollyloki.dicsit.LoggingUtils.serverNameForLog;
 import static net.trollyloki.dicsit.interactions.AddInteractions.CLAIM_BUTTON_ID;
 import static net.trollyloki.dicsit.interactions.ChangePasswordInteractions.CHANGE_PASSWORD_BUTTON_ID;
 import static net.trollyloki.dicsit.interactions.CreativeModeInteractions.CREATIVE_MODE_BUTTON_ID;
-import static net.trollyloki.dicsit.interactions.DeferredActionsInteractions.CANCEL_DEFERRED_LOAD_BUTTON_ID;
-import static net.trollyloki.dicsit.interactions.DeferredActionsInteractions.CANCEL_DEFERRED_RELOAD_BUTTON_ID;
-import static net.trollyloki.dicsit.interactions.DeferredActionsInteractions.CANCEL_DEFERRED_RESTART_BUTTON_ID;
+import static net.trollyloki.dicsit.interactions.DeferredActionsInteractions.*;
 import static net.trollyloki.dicsit.interactions.InvalidateTokensInteractions.INVALIDATE_TOKENS_BUTTON_ID;
 import static net.trollyloki.dicsit.interactions.ListInteractions.AUTHENTICATE_BUTTON_ID;
 import static net.trollyloki.dicsit.interactions.NewSessionInteractions.NEW_SESSION_BUTTON_ID;
@@ -200,7 +189,7 @@ public class ServerInfoCache {
         }
         components.add(TextDisplay.of(subtext));
 
-        if (status.isHttpsApiAvailable()) {
+        if (status != null && status.isHttpsApiAvailable()) {
             List<ActionRowChildComponent> primaryRow = new ArrayList<>(4);
             List<ActionRowChildComponent> gameRow = new ArrayList<>(2);
             List<ActionRowChildComponent> optionsRow = new ArrayList<>(2);
@@ -210,6 +199,13 @@ public class ServerInfoCache {
             if (playing) {
                 primaryRow.add(Button.success(buildId(DASHBOARD_REFRESH_BUTTON_ID, serverId), "Refresh"));
             }
+
+            if (playing) {
+                gameRow.add(Button.secondary(buildId(CREATIVE_MODE_BUTTON_ID, serverId), "Creative Mode").withEmoji(Emoji.fromUnicode("✏️")));
+                gameRow.add(Button.secondary(buildId(UPLOAD_BLUEPRINTS_BUTTON_ID, serverId), "Upload Blueprints").withEmoji(Emoji.fromUnicode("📘")));
+            }
+
+            optionsRow.add(Button.secondary(buildId(SERVER_OPTIONS_BUTTON_ID, serverId), "Server Options").withEmoji(Emoji.fromUnicode("⚙️")));
 
             if (!authenticated) {
                 if (name == null || name.isEmpty()) {
@@ -226,13 +222,8 @@ public class ServerInfoCache {
                 primaryRow.add(Button.of(uploadButtonStyle, buildId(UPLOAD_BUTTON_ID, serverId), "Upload Save").withEmoji(Emoji.fromUnicode("📡")));
 
                 gameRow.add(Button.secondary(buildId(NEW_SESSION_BUTTON_ID, serverId), "New Session").withEmoji(Emoji.fromUnicode("🚀")));
-                if (playing) {
-                    gameRow.add(Button.secondary(buildId(CREATIVE_MODE_BUTTON_ID, serverId), "Creative Mode").withEmoji(Emoji.fromUnicode("✏️")));
-                    gameRow.add(Button.secondary(buildId(UPLOAD_BLUEPRINTS_BUTTON_ID, serverId), "Upload Blueprints").withEmoji(Emoji.fromUnicode("📘")));
-                }
 
                 optionsRow.add(Button.secondary(buildId(RENAME_BUTTON_ID, serverId), "Rename Server").withEmoji(Emoji.fromUnicode("🪧")));
-                optionsRow.add(Button.secondary(buildId(SERVER_OPTIONS_BUTTON_ID, serverId), "Server Options").withEmoji(Emoji.fromUnicode("⚙️")));
                 optionsRow.add(Button.secondary(buildId(RESTART_BUTTON_ID, serverId), "Restart Server").withEmoji(Emoji.fromUnicode("⏲️")));
 
                 passwordsRow.add(changePasswordButton(ChangePasswordInteractions.PasswordType.CLIENT).withEmoji(Emoji.fromUnicode("🔓")));
@@ -262,7 +253,7 @@ public class ServerInfoCache {
             components.add(ActionRow.of(deferredActionButtons));
         }
 
-        return Container.of(components).withAccentColor(switch (status) {
+        return Container.of(components).withAccentColor(status == null ? RED_ACCENT : switch (status) {
             case OFFLINE -> RED_ACCENT;
             case IDLE, LOADING -> YELLOW_ACCENT;
             case PLAYING -> GREEN_ACCENT;

@@ -271,7 +271,9 @@ public final class UploadBlueprintsInteractions {
                         if (successCount > 0) {
                             logActionWithServer(callback, "uploaded " + successCount + " blueprint file" + (successCount == 1 ? "" : "s") + " to", server.getName());
 
-                            reloadOrDeferReloadAsync(callback, serverIdString, server, String.join("\n", messageLines) + "\n\n");
+                            if (server.hasToken()) {
+                                reloadOrDeferReloadAsync(callback, serverIdString, server, String.join("\n", messageLines) + "\n\n");
+                            }
                         }
 
                     } catch (Exception e) {

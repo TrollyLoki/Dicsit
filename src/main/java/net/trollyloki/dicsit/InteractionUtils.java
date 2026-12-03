@@ -511,6 +511,14 @@ public final class InteractionUtils {
         }
     }
 
+    public static void autoAuthenticate(HttpsApi httpsApi, @Nullable String serverName) {
+        if (httpsApi.getPrivilegeLevel() == PrivilegeLevel.NOT_AUTHENTICATED) {
+            LOGGER.info("Attempting passwordless login to {}", serverNameForLog(serverName));
+            httpsApi.setToken(null);
+            httpsApi.passwordlessLogin(PrivilegeLevel.CLIENT);
+        }
+    }
+
     public static CompletableFuture<@Nullable String> checkForPlayersAsyncWithMDC(List<Server> servers) {
         List<CompletableFuture<Integer>> playerCountFutures = servers.stream().map(server -> {
             LOGGER.info("Checking if players are connected to {}", serverNameForLog(server.getName()));
@@ -551,6 +559,8 @@ public final class InteractionUtils {
 
     public static CompletableFuture<String> getActiveSessionNameAsyncWithMDC(Server server) {
         return requestAsyncWithMDC(server, "get currently active session on", httpsApi -> {
+            autoAuthenticate(httpsApi, server.getName());
+
             ServerGameState serverState = httpsApi.queryServerState();
             if (!serverState.isGameRunning()) {
                 // Game is not running, active session name is meaningless
