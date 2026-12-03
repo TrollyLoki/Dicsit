@@ -202,7 +202,6 @@ public final class UploadBlueprintsInteractions {
 
                 LOGGER.info("Connecting to {}@{}:{} via SFTP", sftpInfo.username(), server.getHost(), sftpInfo.port());
 
-                callback.getHook().editOriginal("Connecting to SFTP server...").queue();
                 try (ClientSession session = sshClient.connect(sftpInfo.username(), server.getHost(), sftpInfo.port())
                         .verify(5000).getSession()) {
                     session.addPasswordIdentity(sftpInfo.password());
@@ -210,7 +209,7 @@ public final class UploadBlueprintsInteractions {
                     try {
                         session.auth().verify(5000);
                     } catch (Exception e) {
-                        callback.getHook().editOriginal("SFTP authentication failed").queue();
+                        callback.getHook().editOriginal("Failed to authenticate to SFTP server").queue();
                         LOGGER.warn("SFTP authentication for {}@{}:{} failed", sftpInfo.username(), server.getHost(), sftpInfo.port(), e);
                         return;
                     }
@@ -231,24 +230,26 @@ public final class UploadBlueprintsInteractions {
                         }
 
                         int successCount = 0;
-                        List<String> messageLines = new ArrayList<>(attachmentInfos.size());
+                        List<String> messageLines = new ArrayList<>(attachmentInfos.stream()
+                                .map(info -> safeMonospace(info.fileName()))
+                                .map(name -> "Uploading " + name + " to " + inlineServerDisplayName(server.getName()) + "...")
+                                .toList());
                         Runnable updateMessage = () -> callback.getHook().editOriginal(String.join("\n", messageLines)).queue();
+                        updateMessage.run();
 
-                        for (AttachmentInfo attachmentInfo : attachmentInfos) {
+                        for (int i = 0; i < attachmentInfos.size(); i++) {
+                            AttachmentInfo attachmentInfo = attachmentInfos.get(i);
                             NamedAttachmentProxy attachment = attachmentInfo.getProxy();
                             String monospaceFilename = safeMonospace(attachment.getFileName());
 
                             String filePath = sessionPath + '/' + attachment.getFileName();
                             LOGGER.info("Uploading file \"{}\" to {} via SFTP", filePath, serverNameForLog(server.getName()));
 
-                            messageLines.add("Uploading " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()) + "...");
-                            updateMessage.run();
-
                             InputStream downloadStream;
                             try {
                                 downloadStream = attachment.download().get();
                             } catch (Exception e) {
-                                messageLines.set(messageLines.size() - 1, "Failed to retrieve " + monospaceFilename);
+                                messageLines.set(i, "Failed to retrieve " + monospaceFilename);
                                 updateMessage.run();
                                 LOGGER.warn("Failed to retrieve attachment", e);
                                 continue;
@@ -257,14 +258,14 @@ public final class UploadBlueprintsInteractions {
                             try {
                                 sftpClient.put(downloadStream, filePath);
                             } catch (Exception e) {
-                                messageLines.set(messageLines.size() - 1, "Failed to upload " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()));
+                                messageLines.set(i, "Failed to upload " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()));
                                 updateMessage.run();
                                 LOGGER.warn("Failed to upload file \"{}\" via SFTP", filePath, e);
                                 continue;
                             }
 
                             successCount++;
-                            messageLines.set(messageLines.size() - 1, "Successfully uploaded " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()));
+                            messageLines.set(i, "Successfully uploaded " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()));
                             updateMessage.run();
                         }
 
@@ -277,7 +278,7 @@ public final class UploadBlueprintsInteractions {
                         }
 
                     } catch (Exception e) {
-                        callback.getHook().editOriginal("Failed to initialize client").queue();
+                        callback.getHook().editOriginal("Failed to initialize SFTP client").queue();
                         LOGGER.error("Failed to initialize SFTP client", e);
                     }
 
@@ -287,7 +288,7 @@ public final class UploadBlueprintsInteractions {
                 }
 
             } catch (Exception e) {
-                callback.getHook().editOriginal("Failed to initialize client")
+                callback.getHook().editOriginal("Failed to initialize SSH client")
                         .setComponents(Collections.emptySet()).queue();
                 LOGGER.error("Failed to initialize SSH client", e);
             }
@@ -299,7 +300,7 @@ public final class UploadBlueprintsInteractions {
             if (message == null) {
 
                 ReloadInteractions.reload(callback, false, Collections.singletonList(serverIdString), Collections.singletonList(server), messagePrefix,
-                        "The blueprints are now available on "
+                        "Those blueprints are now available on "
                 );
 
             } else {
@@ -308,7 +309,7 @@ public final class UploadBlueprintsInteractions {
                 logActionWithServer(callback, "deferred reloading", server.getName());
 
                 callback.getHook().editOriginal(messagePrefix +
-                        "The blueprints will be made available on " + inlineServerDisplayName(server.getName()) + " once all players disconnect"
+                        "Those blueprints will be made available on " + inlineServerDisplayName(server.getName()) + " once all players disconnect"
                 ).queue();
 
             }
