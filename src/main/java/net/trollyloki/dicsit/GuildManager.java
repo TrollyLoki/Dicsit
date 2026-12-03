@@ -388,7 +388,7 @@ public class GuildManager {
         return true;
     }
 
-    public boolean setServerSftpInfo(UUID serverId, SftpInfo newSftpInfo) {
+    public boolean setServerSftpInfo(UUID serverId, @Nullable SftpInfo newSftpInfo) {
         ServerData server = data.getServers().get(serverId);
         if (server == null) {
             LOGGER.warn("Could not set SFTP info for unknown server {}", serverId);
@@ -397,6 +397,9 @@ public class GuildManager {
 
         server.setSftpInfo(newSftpInfo);
         save();
+
+        ServerMonitor monitor = monitors.get(serverId);
+        if (monitor != null) monitor.getInfoCache().setSftpConfigured(server.getSftpInfo() != null);
 
         return true;
     }

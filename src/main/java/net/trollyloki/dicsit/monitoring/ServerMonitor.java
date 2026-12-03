@@ -18,20 +18,10 @@ import org.slf4j.LoggerFactory;
 import java.io.Closeable;
 import java.net.SocketException;
 import java.time.Duration;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.*;
 
-import static net.trollyloki.dicsit.LoggingUtils.serverNameForLog;
-import static net.trollyloki.dicsit.LoggingUtils.serverThreadFactory;
-import static net.trollyloki.dicsit.LoggingUtils.setMDC;
+import static net.trollyloki.dicsit.LoggingUtils.*;
 
 @NullMarked
 public class ServerMonitor implements Closeable {
@@ -74,7 +64,7 @@ public class ServerMonitor implements Closeable {
         this.server = server;
 
         gameStateCache = new GameStateCache(guildManager, serverId, server);
-        infoCache = new ServerInfoCache(guildManager, serverId, server.hasToken(), server.isDisableSaving(), server.getDeferredLoadSaveName(), server.isDeferredReload(), server.isDeferredRestart());
+        infoCache = new ServerInfoCache(guildManager, serverId, server.hasToken(), server.getSftpInfo() != null, server.isDisableSaving(), server.getDeferredLoadSaveName(), server.isDeferredReload(), server.isDeferredRestart());
 
         requestServerStateExecutor = Executors.newSingleThreadScheduledExecutor(serverThreadFactory(serverId, "State Request Thread"));
         requestServerStateExecutor.submit(this::requestServerState);

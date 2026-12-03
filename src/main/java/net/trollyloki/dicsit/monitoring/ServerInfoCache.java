@@ -63,17 +63,19 @@ public class ServerInfoCache {
     private @Nullable Timestamp lastUpdated;
 
     private boolean authenticated;
+    private boolean sftpConfigured;
     private boolean disableSaving;
     private @Nullable String deferredLoadSaveName;
     private boolean deferredReload;
     private boolean deferredRestart;
 
-    public ServerInfoCache(GuildManager guildManager, UUID serverId, boolean authenticated, boolean disableSaving, @Nullable String deferredLoadSaveName, boolean deferredReload, boolean deferredRestart) {
+    public ServerInfoCache(GuildManager guildManager, UUID serverId, boolean authenticated, boolean sftpConfigured, boolean disableSaving, @Nullable String deferredLoadSaveName, boolean deferredReload, boolean deferredRestart) {
         this.serverId = serverId;
 
         this.dashboardUpdater = new DashboardUpdater(guildManager, serverId);
 
         this.authenticated = authenticated;
+        this.sftpConfigured = sftpConfigured;
         this.disableSaving = disableSaving;
         this.deferredLoadSaveName = deferredLoadSaveName;
         this.deferredReload = deferredReload;
@@ -107,6 +109,15 @@ public class ServerInfoCache {
             return;
 
         this.authenticated = authenticated;
+
+        updateDashboardMessage();
+    }
+
+    public synchronized void setSftpConfigured(boolean sftpConfigured) {
+        if (sftpConfigured == this.sftpConfigured)
+            return;
+
+        this.sftpConfigured = sftpConfigured;
 
         updateDashboardMessage();
     }
@@ -202,7 +213,10 @@ public class ServerInfoCache {
 
             if (playing) {
                 gameRow.add(Button.secondary(buildId(CREATIVE_MODE_BUTTON_ID, serverId), "Creative Mode").withEmoji(Emoji.fromUnicode("✏️")));
-                gameRow.add(Button.secondary(buildId(UPLOAD_BLUEPRINTS_BUTTON_ID, serverId), "Upload Blueprints").withEmoji(Emoji.fromUnicode("📘")));
+
+                if (sftpConfigured) {
+                    gameRow.add(Button.secondary(buildId(UPLOAD_BLUEPRINTS_BUTTON_ID, serverId), "Upload Blueprints").withEmoji(Emoji.fromUnicode("📘")));
+                }
             }
 
             optionsRow.add(Button.secondary(buildId(SERVER_OPTIONS_BUTTON_ID, serverId), "Server Options").withEmoji(Emoji.fromUnicode("⚙️")));
