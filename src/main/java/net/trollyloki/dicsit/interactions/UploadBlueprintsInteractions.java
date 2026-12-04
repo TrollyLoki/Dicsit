@@ -21,15 +21,8 @@ import net.dv8tion.jda.api.utils.NamedAttachmentProxy;
 import net.trollyloki.dicsit.AttachmentInfo;
 import net.trollyloki.dicsit.InteractionUtils;
 import net.trollyloki.dicsit.Server;
-import net.trollyloki.dicsit.data.SftpInfo;
+import net.trollyloki.dicsit.SftpUtils;
 import net.trollyloki.dicsit.interactions.cache.ModalOptionCache;
-import org.apache.sshd.client.SshClient;
-import org.apache.sshd.client.config.hosts.HostConfigEntryResolver;
-import org.apache.sshd.client.keyverifier.AcceptAllServerKeyVerifier;
-import org.apache.sshd.client.session.ClientSession;
-import org.apache.sshd.common.keyprovider.KeyIdentityProvider;
-import org.apache.sshd.sftp.client.SftpClient;
-import org.apache.sshd.sftp.client.SftpClientFactory;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -175,123 +168,88 @@ public final class UploadBlueprintsInteractions {
             }
         }
 
-        SftpInfo sftpInfo = server.getSftpInfo();
-        if (sftpInfo == null) {
+        if (server.getSftpInfo() == null) {
             event.reply("Cannot upload blueprints to " + inlineServerDisplayName(server.getName()) + ": SFTP is not configured").queue();
             return;
         }
 
         event.deferReply(isDashboard(event)).queue();
 
-        uploadBlueprintFilesAsync(event, attachmentInfos, serverIdString, server, sftpInfo);
+        uploadBlueprintFilesAsync(event, attachmentInfos, serverIdString, server);
     }
 
-    private static void uploadBlueprintFilesAsync(IReplyCallback callback, List<AttachmentInfo> attachmentInfos, String serverIdString, Server server, SftpInfo sftpInfo) {
+    private static void uploadBlueprintFilesAsync(IReplyCallback callback, List<AttachmentInfo> attachmentInfos, String serverIdString, Server server) {
         getActiveSessionNameAsyncWithMDC(server).whenCompleteAsync(withMDC((sessionName, throwable) -> {
             if (throwable != null) {
                 callback.getHook().editOriginal(InteractionUtils.exceptionMessage(throwable)).queue();
                 return;
             }
 
-            try (SshClient sshClient = SshClient.setUpDefaultClient()) {
-                sshClient.setKeyIdentityProvider(KeyIdentityProvider.EMPTY_KEYS_PROVIDER);
-                sshClient.setHostConfigEntryResolver(HostConfigEntryResolver.EMPTY);
-                sshClient.setServerKeyVerifier(AcceptAllServerKeyVerifier.INSTANCE);
+            SftpUtils.runWithSftp(error -> callback.getHook().editOriginal(error).queue(), server, (sftpClient, sftpInfo) -> {
 
-                sshClient.start();
-
-                LOGGER.info("Connecting to {}@{}:{} via SFTP", sftpInfo.username(), server.getHost(), sftpInfo.port());
-
-                try (ClientSession session = sshClient.connect(sftpInfo.username(), server.getHost(), sftpInfo.port())
-                        .verify(5000).getSession()) {
-                    session.addPasswordIdentity(sftpInfo.password());
-
-                    try {
-                        session.auth().verify(5000);
-                    } catch (Exception e) {
-                        callback.getHook().editOriginal("Failed to authenticate to SFTP server").queue();
-                        LOGGER.warn("SFTP authentication for {}@{}:{} failed", sftpInfo.username(), server.getHost(), sftpInfo.port(), e);
-                        return;
-                    }
-
-                    try (SftpClient sftpClient = SftpClientFactory.instance().createSftpClient(session)) {
-
-                        try {
-                            sftpClient.mkdir(sftpInfo.blueprintsPath());
-                        } catch (Exception e) {
-                            // This will throw an exception if the directory already exists so just ignore it
-                        }
-
-                        String sessionPath = sftpInfo.blueprintsPath() + '/' + sessionName;
-                        try {
-                            sftpClient.mkdir(sessionPath);
-                        } catch (Exception e) {
-                            // This will throw an exception if the directory already exists so just ignore it
-                        }
-
-                        int successCount = 0;
-                        List<String> messageLines = new ArrayList<>(attachmentInfos.stream()
-                                .map(info -> safeMonospace(info.fileName()))
-                                .map(name -> "Uploading " + name + " to " + inlineServerDisplayName(server.getName()) + "...")
-                                .toList());
-                        Runnable updateMessage = () -> callback.getHook().editOriginal(String.join("\n", messageLines)).queue();
-                        updateMessage.run();
-
-                        for (int i = 0; i < attachmentInfos.size(); i++) {
-                            AttachmentInfo attachmentInfo = attachmentInfos.get(i);
-                            NamedAttachmentProxy attachment = attachmentInfo.getProxy();
-                            String monospaceFilename = safeMonospace(attachment.getFileName());
-
-                            String filePath = sessionPath + '/' + attachment.getFileName();
-                            LOGGER.info("Uploading file \"{}\" to {} via SFTP", filePath, serverNameForLog(server.getName()));
-
-                            InputStream downloadStream;
-                            try {
-                                downloadStream = attachment.download().get();
-                            } catch (Exception e) {
-                                messageLines.set(i, "Failed to retrieve " + monospaceFilename);
-                                updateMessage.run();
-                                LOGGER.warn("Failed to retrieve attachment", e);
-                                continue;
-                            }
-
-                            try {
-                                sftpClient.put(downloadStream, filePath);
-                            } catch (Exception e) {
-                                messageLines.set(i, "Failed to upload " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()));
-                                updateMessage.run();
-                                LOGGER.warn("Failed to upload file \"{}\" via SFTP", filePath, e);
-                                continue;
-                            }
-
-                            successCount++;
-                            messageLines.set(i, "Successfully uploaded " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()));
-                            updateMessage.run();
-                        }
-
-                        if (successCount > 0) {
-                            logActionWithServer(callback, "uploaded " + successCount + " blueprint file" + (successCount == 1 ? "" : "s") + " to", server.getName());
-
-                            if (server.hasToken()) {
-                                reloadOrDeferReloadAsync(callback, serverIdString, server, String.join("\n", messageLines) + "\n\n");
-                            }
-                        }
-
-                    } catch (Exception e) {
-                        callback.getHook().editOriginal("Failed to initialize SFTP client").queue();
-                        LOGGER.error("Failed to initialize SFTP client", e);
-                    }
-
+                try {
+                    sftpClient.mkdir(sftpInfo.blueprintsPath());
                 } catch (Exception e) {
-                    callback.getHook().editOriginal("Failed to connect to SFTP server").queue();
-                    LOGGER.warn("SFTP connection {}@{}:{} failed", sftpInfo.username(), server.getHost(), sftpInfo.port(), e);
+                    // This will throw an exception if the directory already exists so just ignore it
                 }
 
-            } catch (Exception e) {
-                callback.getHook().editOriginal("Failed to initialize SSH client")
-                        .setComponents(Collections.emptySet()).queue();
-                LOGGER.error("Failed to initialize SSH client", e);
-            }
+                String sessionPath = sftpInfo.blueprintsPath() + '/' + sessionName;
+                try {
+                    sftpClient.mkdir(sessionPath);
+                } catch (Exception e) {
+                    // This will throw an exception if the directory already exists so just ignore it
+                }
+
+                int successCount = 0;
+                List<String> messageLines = new ArrayList<>(attachmentInfos.stream()
+                        .map(info -> safeMonospace(info.fileName()))
+                        .map(name -> "Uploading " + name + " to " + inlineServerDisplayName(server.getName()) + "...")
+                        .toList());
+                Runnable updateMessage = () -> callback.getHook().editOriginal(String.join("\n", messageLines)).queue();
+                updateMessage.run();
+
+                for (int i = 0; i < attachmentInfos.size(); i++) {
+                    AttachmentInfo attachmentInfo = attachmentInfos.get(i);
+                    NamedAttachmentProxy attachment = attachmentInfo.getProxy();
+                    String monospaceFilename = safeMonospace(attachment.getFileName());
+
+                    String filePath = sessionPath + '/' + attachment.getFileName();
+                    LOGGER.info("Uploading file \"{}\" to {} via SFTP", filePath, serverNameForLog(server.getName()));
+
+                    InputStream downloadStream;
+                    try {
+                        downloadStream = attachment.download().get();
+                    } catch (Exception e) {
+                        messageLines.set(i, "Failed to retrieve " + monospaceFilename);
+                        updateMessage.run();
+                        LOGGER.warn("Failed to retrieve attachment", e);
+                        continue;
+                    }
+
+                    try {
+                        sftpClient.put(downloadStream, filePath);
+                    } catch (Exception e) {
+                        messageLines.set(i, "Failed to upload " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()));
+                        updateMessage.run();
+                        LOGGER.warn("Failed to upload file \"{}\" via SFTP", filePath, e);
+                        continue;
+                    }
+
+                    successCount++;
+                    messageLines.set(i, "Successfully uploaded " + monospaceFilename + " to " + inlineServerDisplayName(server.getName()));
+                    updateMessage.run();
+                }
+
+                if (successCount > 0) {
+                    logActionWithServer(callback, "uploaded " + successCount + " blueprint file" + (successCount == 1 ? "" : "s") + " to", server.getName());
+
+                    if (server.hasToken()) {
+                        reloadOrDeferReloadAsync(callback, serverIdString, server, String.join("\n", messageLines) + "\n\n");
+                    }
+                }
+
+                return null;
+            });
         }));
     }
 

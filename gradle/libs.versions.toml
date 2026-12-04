@@ -1,6 +1,6 @@
 [versions]
 jda = "6.7.0"
-jicsit = "2.0.1.1"
+jicsit = "2.1.0"
 apache-sshd = "2.20.1"
 logback = "1.6.8"
 jackson = "3.3.0"
